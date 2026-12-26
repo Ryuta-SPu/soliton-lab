@@ -1,4 +1,5 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>位相とソリトン | Soliton Lab</title>
 <meta name="description" content="位相と保存電荷を手がかりに、渦、ドメインウォール・スキルミオン、Qボールなど9種類のソリトンを操作しながら学べる日本語の可視化ツールです。">
 <meta name="theme-color" content="#0a101c">
@@ -300,10 +301,17 @@
   .qPage #formula{font-size:14px}
 }
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ffda81;outline-offset:2px}
+
+#openMotion{margin:0 0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:42px;font:600 14px/1.45 system-ui,sans-serif;color:#83f5dc;background:#103337;padding:9px 15px;border:1px solid #3c9288;border-radius:10px;text-decoration:none;white-space:nowrap}
+#openMotion:hover{color:#bdfff2;border-color:#7ef7e2;background:#144440}
+#openMotion svg,#toLab svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#openMotion:focus-visible{outline:2px solid #ffda81;outline-offset:3px}
+@media(max-width:570px){header{gap:8px;padding-bottom:12px;flex-wrap:wrap}header h1{font-size:18px}header>svg{width:30px}#openMotion{font-size:13px;padding:8px 10px;gap:6px;min-height:40px}#openMotion .longName{display:none}}
+@media(max-width:355px){header h1{font-size:16px}header>svg{width:24px}#openMotion{padding:7px;font-size:12px;gap:3px}#openMotion svg{width:15px}}
 </style></head>
 <body>
 <noscript><p>シミュレーションを動かすには、ブラウザの JavaScript を有効にしてください。</p></noscript>
-<header><svg viewBox="0 0 40 40" style="color:#73e8d4"><ellipse cx="20" cy="20" rx="18" ry="8" transform="rotate(45 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="8" transform="rotate(-45 20 20)"/></svg><h1>位相とソリトン</h1><small>TOPOLOGY LAB</small></header>
+<header><svg viewBox="0 0 40 40" style="color:#73e8d4"><ellipse cx="20" cy="20" rx="18" ry="8" transform="rotate(45 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="8" transform="rotate(-45 20 20)"/></svg><h1>位相とソリトン</h1><small>TOPOLOGY LAB</small><a id="openMotion" href="./spin-motion.html" aria-label="位相欠陥とスピン分布を開く"><span><span class="longName">位相欠陥と</span>スピン分布</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></header>
 <main><aside><h2 id="orderTitle">位相による分類と保存電荷</h2><nav id="list" aria-labelledby="orderTitle"></nav><p>πₙ(M) は、基点を固定した写像 Sⁿ → M を連続変形で分類します。π₀ は一般には群ではなく、道連結成分の集合です。</p><p>空間次元は例ごとに記憶します。Qボールでは角振動数を変えると保存電荷の異なる解に切り替わります。選択欄で別の配置に切り替えるときは、連続変形を行いません。</p></aside>
 <section id="mainModel"><div class="row"><h2 id="name"></h2><div id="formula"></div></div>
 <div id="dimWrap">

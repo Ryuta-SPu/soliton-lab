@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1019">
+<title>位相欠陥とスピン分布 | Soliton Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1019;--base:#121b29;--stage:#091222;--line:#273547;--grey:#a7b5ca;--ink:#f1f5fb;--mint:#69ebcf;--gold:#ffd174;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;font-variant-numeric:tabular-nums}
+main,header{width:min(1430px,95%);margin:auto}
+header,.brand,.line,.group,button,.label,.key,.ctrl,.nav,.step,.mark,.inline{display:flex;align-items:center}
+header,.line,.ctrl{justify-content:space-between}
+header{min-height:81px;gap:12px}
+.brand{gap:11px;white-space:nowrap;font-size:20px;font-weight:680;letter-spacing:-.6px}
+#logo{width:41px;height:41px}
+h1,h2,h3,p{margin:0}
+h1{font-size:19px;font-weight:620;letter-spacing:.05em;padding-left:20px;margin-left:9px;border-left:1px solid #3d4758;line-height:1.3}
+h2{font-size:16px;font-weight:640;letter-spacing:.025em;display:flex;align-items:center;gap:9px}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s}
+button{gap:7px;justify-content:center;border:1px solid transparent;background:none;border-radius:9px;padding:9px 12px;font-weight:550}
+select{color:#dbe5f0;background:#1a2638;border:1px solid #324259;border-radius:8px;padding:8px 7px}
+button:hover:not(:disabled),select:hover{background:#213348;border-color:#476580;color:white}
+button:disabled,input:disabled{opacity:.43;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.group{gap:9px}
+.action,.tiny{border-color:#34455b;background:#172232;color:#deebf9;font-size:13px}
+.action.ghost{border-color:transparent;background:transparent;color:#bfccdc}
+.nav{margin-bottom:17px;gap:10px}
+.nav button{position:relative;flex:1;min-width:0;gap:11px;justify-content:center;background:#121b29;border:1px solid var(--line);border-radius:12px;color:#c0cddf;padding:8px 9px;font-size:15px;letter-spacing:.04em}
+.nav button[aria-pressed=true]{background:#113031;border-color:#4bc4b1;color:#85f6dd}
+.nav em{font:italic 15px Georgia,serif;color:#a4b1c6;letter-spacing:0}
+.nav button[aria-pressed=true] em{color:#80ddc9}
+.nav canvas{width:42px;height:42px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,26%,370px);gap:17px}
+.panel{border-radius:16px;overflow:hidden;background:var(--base);border:1px solid var(--line);min-width:0}
+#board{display:flex;flex-direction:column}
+.bar{gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:13px}
+.segment{display:flex;align-items:stretch;background:#0a1320;border:1px solid #2b394d;border-radius:9px;padding:3px;flex:none}
+.segment button{font-size:13px;padding:6px 15px;color:var(--grey);min-height:32px;border-radius:6px;line-height:1.3}
+.segment button[aria-pressed=true]{color:var(--mint);background:#193737}
+.switch{cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:9px;color:#cad6e8;font-size:13px;white-space:nowrap}
+.switch input{appearance:none;margin:0;border-radius:20px;background:#3b4a61;width:33px;height:19px;position:relative;cursor:pointer;flex:none}
+.switch input:before{content:"";position:absolute;height:13px;width:13px;border-radius:50%;left:3px;top:3px;background:#e0e8f4;transition:transform .15s}
+.switch input:checked{background:var(--mint)}
+.switch input:checked:before{transform:translateX(14px);background:#10322e}
+#viewport{position:relative;flex:1 0 auto;min-height:clamp(402px,54vh,640px);background:var(--stage);isolation:isolate;overflow:hidden}
+canvas{display:block}
+#field{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#field:active{cursor:grabbing}
+#field:focus-visible{outline-offset:-3px}
+.key{justify-content:space-between;gap:14px;padding:10px 19px;min-height:49px;border-top:1px solid #253348;font-size:12px;color:#c3cddd;background:#101a29}
+.mark{gap:7px;white-space:nowrap}
+.mark span,.point{display:inline-grid;place-items:center;line-height:1;width:17px;height:17px;border:2px solid #f8faff;border-radius:50%;background:#0a1322;color:#fff;font-size:11px}
+.mark span.probe{border-color:var(--gold);color:var(--gold);font:bold 12px Georgia}
+#scale{width:min(244px,43%);flex-shrink:0;height:26px}
+.ctrl{border-top:1px solid var(--line);padding:14px 17px;gap:13px}
+.play{background:var(--mint);color:#08251f;font-weight:680;font-size:14px;min-width:98px;height:40px;padding:8px 11px}
+.play:hover:not(:disabled){background:#acffea;color:#0b2420}
+.play svg{width:17px;fill:currentColor;stroke-width:1}
+#program{max-width:125px}
+.scrub{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+#progress{min-width:35px}
+#percent{font:12px var(--mono);min-width:4ch;text-align:right;color:#c2d3e5}
+#speed{font:13px var(--mono)}
+#reset{width:39px;height:39px;padding:0}
+aside{display:flex;flex-direction:column;gap:16px;min-width:0}
+aside .panel{padding:19px 20px}
+.instrument{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:13px}
+#xy{font:12px var(--mono);color:var(--grey)}
+.gold{color:var(--gold)}
+.anglebox{display:grid;grid-template-columns:49% 1fr;align-items:center;gap:14px}
+#dial{width:100%;aspect-ratio:1;max-width:170px;justify-self:center}
+small,.secondary{color:var(--grey);font-size:12px}
+.number{font:550 clamp(22px,2vw,29px)/1.27 var(--mono);letter-spacing:-1px}
+#spinZ{font:13px var(--mono);color:var(--mint)}
+#turns{font:13px var(--mono);color:var(--gold)}
+.current{margin-top:9px}
+#chart{width:100%;height:93px;cursor:ew-resize;touch-action:pan-y}
+.plot-head{margin-bottom:2px;color:#d4e0ef;font-size:12px}
+#plotLegend{font-size:11px;display:flex;align-items:center;gap:7px;color:var(--grey)}
+#plotLegend:before{content:"";width:14px;height:2px;background:var(--gold)}
+#note{font-size:13px;min-height:3.3em;color:#c7d4e6;line-height:1.65}
+#rotation{white-space:nowrap}
+#play{min-width:104px}
+.settings{display:flex;flex-direction:column;gap:16px}
+.settings h2 svg{color:var(--mint)}
+.tiny{font-size:12px;padding:6px 10px;gap:6px}
+.tiny svg{width:15px;height:15px}
+.label,.setting{font-size:13px;color:#d7e2ef}
+.setting{display:grid;grid-template-columns:88px 1fr;gap:9px;align-items:center;min-height:26px}
+.step{border:1px solid #33445a;border-radius:8px;min-width:0;overflow:hidden}
+.step button{flex:1;height:32px;min-width:0;border-radius:0;color:#b7c5d9;font:14px var(--mono);padding:3px}
+.step button[aria-pressed=true]{color:#83f4dc;background:#193b3e}
+label{user-select:none}
+.setting output{font:13px var(--mono);color:#dff9f2;min-width:40px;text-align:right}
+input[type=range]{appearance:none;display:block;min-width:0;flex:1;box-sizing:border-box;background:transparent;height:24px;margin:0;cursor:pointer;--fill:0%;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,#65d8c5 var(--fill),#34465c var(--fill));border-radius:15px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--mint);margin-top:-5px;box-shadow:0 0 0 3px #163333}
+input[type=range]::-moz-range-track{height:4px;background:linear-gradient(to right,#65d8c5 var(--fill),#34465c var(--fill));border-radius:10px}
+input[type=range]::-moz-range-thumb{background:var(--mint);width:14px;height:14px;border-radius:50%;border:0}
+.setting .group{min-width:0;gap:12px}
+#pairinfo{color:var(--mint);text-align:right}
+#foot{display:flex;align-items:flex-start;gap:10px;color:#98abc3;font-size:12.5px;margin:17px 3px 24px;line-height:1.8}
+#foot svg{margin-top:2px}
+#foot b{color:#cfdaea;font-weight:550}
+#foot p:last-child{margin-left:auto;text-align:right;flex:none}
+#foot span{display:inline-block}
+[hidden]{display:none!important}
+dialog{margin:auto;border:1px solid #43506a;border-radius:18px;max-width:min(610px,93vw);max-height:89vh;overflow:auto;background:#121b29;padding:24px;color:#dfebfa;line-height:1.8}
+dialog::backdrop{background:#030711b8;backdrop-filter:blur(6px)}
+dialog h2{font-size:19px}dialog h3{font-size:15px;color:var(--mint);margin:20px 0 6px}
+dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
+.equation{background:#0c1421;color:#ffe0a6;padding:12px 15px;border-radius:10px;font:17px/1.65 Georgia,serif;overflow-wrap:anywhere}
+#close{font:22px/1 system-ui;padding:3px 10px}
+#exportBox{width:min(920px,94vw);max-width:94vw;padding:20px}
+#exportPreview{display:block;margin:14px auto;max-height:58vh;max-width:100%;border-radius:8px}
+#exportBox .line{flex-wrap:wrap;gap:9px}
+#download{display:inline-flex;gap:8px;align-items:center;border-radius:8px;color:#092b28;text-decoration:none;font-weight:650;padding:9px 14px;background:var(--mint)}
+#exportBox p{font-size:13px;margin:0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:10px;background:#243b4c;box-shadow:0 8px 26px #0006;max-width:90vw;width:max-content;font-size:13px;pointer-events:none;z-index:10}
+@media (min-width:1500px){.nav{margin-top:5px}.workspace{gap:22px}}
+@media (max-width:1130px){
+  .nav button{gap:7px;font-size:14px}
+  .nav em{font-size:13px}
+  .ctrl{gap:9px;padding:13px}
+  .key{padding:9px 14px;gap:6px}
+  .key .group{gap:12px}
+  .bar{padding:11px 14px}
+  aside .panel{padding:17px}
+  .workspace,aside{gap:13px}
+  .mark{gap:5px}
+}
+@media (max-width:990px){
+  .nav em{display:none}
+  .bar{gap:8px}.segment button{padding:5px 10px}
+  .key{flex-wrap:wrap;justify-content:center;gap:5px 10px}
+  #scale{width:190px}
+  .ctrl{flex-wrap:wrap;gap:10px}
+  .scrub{order:-1;flex-basis:100%}
+  .workspace{grid-template-columns:minmax(0,1fr) 292px}
+  .action{font-size:12px}.settings{gap:12px}
+}
+@media (max-width:840px){
+  .workspace{display:block}
+  aside{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}
+  .settings{justify-content:space-between}
+  #viewport{min-height:clamp(335px,65vw,505px)}
+  .key{justify-content:space-between}
+  .ctrl{flex-wrap:nowrap;gap:10px}
+  .scrub{order:0;flex-basis:0}
+  header{min-height:72px}.brand{font-size:17px;gap:7px}
+  h1{font-size:16px;padding-left:13px;margin-left:6px}
+  .nav{margin-bottom:12px;gap:6px}
+  .nav canvas{width:36px;height:36px}
+  .nav button{padding:8px 4px;font-size:13px;gap:5px}
+  #foot{flex-wrap:wrap}#foot p:first-of-type{flex:1}#foot p:last-child{display:none}
+}
+@media (max-width:690px){
+  .brand{display:grid;grid-template-columns:auto 1fr;grid-template-rows:18px 25px;gap:0 8px}
+  #logo{grid-row:1 / 3;width:38px;height:38px}
+  .brand>span{font-size:12px;color:var(--mint);letter-spacing:.03em}
+  h1{margin:0;border:0;padding:0;font-size:16px}
+  header .action{width:39px;height:39px;padding:0;border:1px solid #334359}
+  header .action span{display:none}
+  header .group{gap:6px}
+  .nav button{font-size:12px;flex-direction:column;gap:3px;line-height:1.4;letter-spacing:0}
+  .nav canvas{height:31px;width:31px}
+  .nav button:nth-child(n+3){flex:1.25}
+  .ctrl{flex-wrap:wrap;padding:9px 12px 12px;gap:6px}
+  .scrub{order:-1;flex-basis:100%}
+  aside{display:flex;gap:12px}
+  .instrument{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+  .instrument>.line,.instrument>#note{grid-column:1 / -1}
+  #note{min-height:0;font-size:12px}
+  #dial{min-width:0;max-width:120px}
+  .number{font-size:19px}
+  .anglebox{gap:8px;grid-template-columns:47% 1fr}
+  .plot-head{font-size:11px}
+  #plotLegend{display:none}
+  #chart{height:88px}
+  .bar{padding:8px 11px}.switch{font-size:12px;gap:6px}
+  .segment button{font-size:12px}
+  .key{font-size:11.5px;justify-content:center;padding:6px 9px}
+  #scale{width:min(54%,220px)}
+  .setting{grid-template-columns:100px 1fr}
+  .settings{gap:13px}
+  .panel{border-radius:13px}
+  .nav{gap:5px}
+  .ctrl select{font-size:13px}
+  .play{min-width:90px}
+}
+@media (max-width:530px){
+  #viewport{min-height:93vw}
+  .bar{padding:7px 8px}
+  .segment{padding:2px}.segment button{padding:5px 7px}
+  #scale{width:185px;height:22px}
+  .key .group{width:100%;justify-content:center;gap:19px}
+  .key{gap:2px;min-height:57px}
+  .instrument{grid-template-columns:minmax(0,1fr) minmax(0,1.07fr);gap:12px 5px}
+  .anglebox{grid-column:1 / -1;display:flex;justify-content:space-between;gap:14px}
+  .anglebox>div{flex:1;display:flex;justify-content:space-around;gap:6px;flex-wrap:wrap}
+  #dial{width:31%}
+  .current{margin:0}.number{font-size:21px}
+  #spinZ{font-size:12px}.plotbox{grid-column:1 / -1}
+  #plotLegend{display:flex}
+  #chart{height:86px}
+  .nav button{font-size:11px}.nav canvas{width:32px;height:32px}
+  aside .panel{padding:14px}
+  #foot{font-size:12px}
+}
+@media (max-width:370px){
+  #logo{width:29px}h1{font-size:14px}
+  .switch{font-size:11px;gap:4px}.bar{gap:3px}
+  .segment button{padding:4px;font-size:11px}
+  .nav button{font-size:10px}.ctrl{padding:8px;gap:4px}
+  .ctrl select{font-size:12px;padding:8px 3px}
+  .play{min-width:78px;padding:7px 6px;font-size:13px}
+  .number{font-size:18px}
+  header .group{gap:3px}
+}
+@media (min-width:841px) and (max-height:860px){
+  header{min-height:64px}
+  .brand{font-size:19px}#logo{height:35px;width:35px}
+  .nav{margin:0 0 12px}
+  .nav button{padding:5px 7px}.nav canvas{width:37px;height:37px}
+  #viewport{min-height:clamp(325px,calc(100vh - 297px),520px)}
+  .bar{padding:7px 15px}
+  .key{min-height:40px;padding-block:6px}
+  .ctrl{padding-block:10px}
+  aside{gap:12px}aside .panel{padding:14px 17px}
+  .instrument{gap:9px}#dial{max-width:128px}
+  .settings{gap:11px}
+  #chart{height:80px}
+  #note{font-size:12px}
+  #foot{margin:11px 3px 14px}
+}
+@media (min-width:841px) and (max-height:760px){
+  header{min-height:59px}
+  .nav button{padding:4px 7px}.nav canvas{width:33px;height:33px}
+  .nav{margin-bottom:10px}
+  aside .panel{padding:12px 16px}
+  #dial{max-width:113px}
+  .instrument{gap:7px}#chart{height:75px}
+  .settings{gap:9px}.number{font-size:23px}.current{margin-top:6px}
+  #viewport{min-height:clamp(315px,calc(100vh - 283px),490px)}
+}
+@media (max-width:990px) and (min-width:841px) and (max-height:800px){
+  #viewport{min-height:clamp(305px,calc(100vh - 328px),490px)}
+}
+@media (min-width:841px) and (max-height:699px){
+  .ctrl{order:-1;border-top:none;border-bottom:1px solid var(--line)}
+}
+@media (max-width:405px){
+  .ctrl{display:grid;grid-template-columns:1.06fr 1.16fr .85fr 35px;gap:5px}
+  .scrub{grid-column:1 / -1}
+  #play,#speed,#program,#reset{width:100%;min-width:0;font-size:12px;padding-inline:3px}
+  #play{gap:4px}
+}
+@media (max-width:350px){
+  #play svg{display:none}
+  #program,#speed{font-size:11px;letter-spacing:-.03em}
+}
+@media (pointer:coarse){.ctrl button,.ctrl select,.step button,.switch{min-height:40px}input[type=range]{height:34px}}
+
+#toLab{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:var(--mint);font:600 14px/1.45 system-ui,sans-serif;letter-spacing:.025em;text-decoration:none}
+#toLab:hover{color:#c2fff3;text-decoration:underline;text-underline-offset:4px}
+#toLab svg{transform:rotate(180deg)}
+@media(max-width:840px){#toLab{font-size:13px;gap:4px}.brand h1{margin-left:2px;padding-left:10px}}
+@media(max-width:690px){#toLab{min-height:0;line-height:1.25;font-size:12px;gap:3px;padding:6px 2px 3px 0}#toLab svg{width:14px;height:14px}.brand h1{padding:0;margin:0}.brand{grid-template-rows:25px 25px}}
+@media(max-width:350px){header{gap:4px}.brand{column-gap:4px}.brand h1{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><canvas id="logo" width="120" height="120" aria-hidden="true"></canvas><span><a id="toLab" href="./index.html" aria-label="位相とソリトンに戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>位相とソリトン</a></span><h1>位相欠陥とスピン分布</h1></div>
+  <div class="group">
+    <button class="action ghost" id="about" aria-label="モデルと操作"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>モデルと操作</span></button>
+    <button class="action" id="save" aria-label="図をPNG画像で保存"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>画像を保存</span></button>
+  </div>
+</header>
+<main>
+  <nav class="nav" aria-label="欠陥の種類">
+    <button data-kind="vortex" aria-pressed="true"><canvas aria-hidden="true"></canvas>渦 <em id="vN">n = +1</em></button>
+    <button data-kind="anti" aria-pressed="false"><canvas aria-hidden="true"></canvas>反渦 <em id="aN">n = −1</em></button>
+    <button data-kind="pair" aria-pressed="false"><canvas aria-hidden="true"></canvas>渦・反渦対 <em>+1, −1</em></button>
+    <button data-kind="sky" aria-pressed="false"><canvas aria-hidden="true"></canvas>スキルミオン <em>Q = −1</em></button>
+  </nav>
+  <div class="workspace">
+    <section class="panel" id="board" aria-label="スピン場と欠陥の移動">
+      <div class="line bar">
+        <div class="segment" aria-label="矢印の色" role="group">
+          <button id="direction" aria-pressed="true">スピンの向き</button>
+          <button id="change" aria-pressed="false">基準からの変化</button>
+        </div>
+        <label class="switch"><input id="ghost" type="checkbox">基準を重ねる</label>
+      </div>
+      <div id="viewport">
+        <canvas id="field" tabindex="0" aria-label="スピン分布。白い芯と黄色の観測点Pをドラッグできます。矢印キーで芯、Shiftと矢印キーでP、反渦はAltと矢印キーで移動します。"></canvas>
+      </div>
+      <div class="key">
+        <div class="group"><div class="mark"><span>✦</span><b id="grab">芯をドラッグ</b></div><div class="mark"><span class="probe">P</span>観測点も移動可</div></div>
+        <canvas id="scale" aria-label="色の凡例"></canvas>
+      </div>
+      <div class="ctrl">
+        <button class="play" id="play"><svg viewBox="0 0 20 20"><path id="playIcon" d="M5 3 17 10 5 17Z"/></svg><span id="playText">再生</span></button>
+        <select id="program" aria-label="欠陥の経路">
+          <option value="circle">円運動 ↺</option>
+          <option value="line">直線移動</option>
+          <option value="free" id="freeOpt">手動の軌跡</option>
+        </select>
+        <div class="scrub"><input type="range" min="0" max="1000" value="0" step="1" id="progress" aria-label="経路上の位置"><output id="percent" for="progress">0%</output></div>
+        <select id="speed" aria-label="再生速度">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+        <button class="action" id="reset" aria-label="選択中のモデルを初期状態に戻す" title="初期状態に戻す"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button>
+      </div>
+    </section>
+    <aside>
+      <section class="panel instrument" aria-label="観測点での測定">
+        <div class="line"><h2><svg viewBox="0 0 24 24" class="gold"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m11 6h-5m-6 11v-5M1 12h5"/><circle cx="12" cy="12" r="1"/></svg>観測点 P</h2><span id="xy"></span></div>
+        <div class="anglebox">
+          <canvas id="dial" aria-label="観測点の面内スピンと基準の向き"></canvas>
+          <div>
+            <div><small>面内角 φ</small><div class="number" id="degrees"></div><div id="spinZ" hidden></div></div>
+            <div class="current"><small>累積回転角</small><div class="number gold" id="rotation"></div><div id="turns"></div></div>
+          </div>
+        </div>
+        <div class="plotbox">
+          <div class="line plot-head"><span>経路に沿った累積回転角</span><span id="plotLegend">現在まで</span></div>
+          <canvas id="chart" aria-label="スピンの累積回転角。クリックした位置まで移動します"></canvas>
+        </div>
+        <p id="note"></p>
+      </section>
+      <section class="panel settings" aria-label="表示設定">
+        <div class="line"><h2><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h11m4 0h3"/><circle cx="9" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>設定</h2><button id="rebase" class="tiny"><svg viewBox="0 0 24 24"><path d="M4 21V4m0 1q4-3 8-1t8 0v10q-4 2-8 0t-8 1"/></svg>現在を基準に</button></div>
+        <div class="setting" id="windRow"><span>巻き付き数</span><div class="step" role="group" aria-label="巻き付き数"><button data-n="1" aria-pressed="true">+1</button><button data-n="2" aria-pressed="false">+2</button><button data-n="3" aria-pressed="false">+3</button></div></div>
+        <div class="setting" id="pairRow" hidden><span>巻き付き数</span><span id="pairinfo">2つの芯を囲むと 0</span></div>
+        <label class="setting" id="radiusRow" hidden><span>半径 R</span><span class="group"><input type="range" id="radius" min="0.6" max="3" step=".1" value="1.6"><output id="radVal"></output></span></label>
+        <label class="setting"><span id="phaseLabel">位相差 γ</span><span class="group"><input type="range" id="phase" min="0" max="360" step="5" value="90"><output id="phaseVal"></output></span></label>
+        <label class="setting"><span>矢印の密度</span><span class="group"><input type="range" id="density" min="11" max="29" step="2" value="17"><output id="densityVal"></output></span></label>
+        <div class="line"><label class="switch"><input type="checkbox" id="trail" checked>芯の軌跡</label><span id="corexy" class="secondary"></span></div>
+      </section>
+    </aside>
+  </div>
+  <footer id="foot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg><p><b>矢印の位置は固定です。</b> <span id="caption"></span> 芯の位置から分布を計算し、応答の遅れや波の伝播は扱いません。</p><p>平面上の静的な配置を比較</p></footer>
+  <div id="toast" role="status" hidden></div>
+</main>
+<dialog id="exportBox" aria-labelledby="exportTitle">
+  <div class="line"><h2 id="exportTitle">スピン分布を保存</h2><button class="action" id="exportClose">閉じる</button></div>
+  <img id="exportPreview" alt="現在のスピン分布と観測点の測定結果">
+  <div class="line"><p>図を右クリックまたは長押しして保存することもできます。</p><a id="download" download="spin-motion.png">PNG を保存</a></div>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="line"><h2 id="helpTitle">モデルと操作</h2><button class="action" id="close" aria-label="閉じる">×</button></div>
+  <h3>芯と観測点を別々に動かす</h3>
+  <p>白い芯をドラッグするか、図の中で動かしたい場所を押します。渦・反渦対ではそれぞれの芯を動かせます。黄色の P をドラッグすると、同じ軌跡を別の位置から観測できます。座標は右が +x、上が +y です。</p>
+  <p>まず「円運動」で再生し、次に P を円の外に置いてみてください。渦の芯が P を囲む場合と囲まない場合で、1 周後の累積回転角がどう変わるかを比べられます。渦・反渦対の自動再生では +1 の芯だけが動きます。</p>
+  <p>自分で動かした軌跡も再生できます。経路の先頭が比較の基準です。「現在を基準に」で軌跡を消し、いまの配置から新しい経路を描けます。自動経路を選ぶと芯はその始点へ戻ります。手動の経路では描いた順に位置を記録し、再生時は各記録を等しい時間間隔でたどります。</p>
+  <h3>矢印と色の読み方</h3>
+  <p>「基準を重ねる」の白い矢印は、移動前の同じ格子点でのスピンです。「基準からの変化」では、各点で基準と現在のスピンがなす角 α = arccos(s₀ · s) を 0° から 180° までの色で示します。矢印は現在の面内成分を示します。</p>
+  <p>観測点の円盤では、黄色が現在のスピン、破線が基準の向きです。面内角 φ は +x から反時計回りに測ります。累積回転角は 360° ごとに折り返さず、経路に沿って加算します。芯が P を通ると面内角が定まらないため、通過後に累積を再開します。グラフの横軸は経路の進み具合です。</p>
+  <h3>渦、反渦と渦・反渦対</h3>
+  <p>芯の位置を (Xᵢ, Yᵢ)、点 (x, y) の偏角を θᵢ = atan2(y − Yᵢ, x − Xᵢ) とする平面 XY スピンのモデルです。</p>
+  <div class="equation">φ = γ + ∑ᵢ nᵢ θᵢ<br>s = (cos φ, sin φ, 0)</div>
+  <p>γ は全スピンに共通の角度です。渦と反渦は巻き付き数 n の符号が逆です。対では n₁ = +1、n₂ = −1 で、2つの芯を一緒に囲むと合計は 0 です。対の芯の合体・消滅や多重渦の分裂は扱いません。</p>
+  <h3>スキルミオン</h3>
+  <p>芯からの距離を r、偏角を θ とします。z 成分の符号を背景と矢印の色で表し、矢印の長さで面内成分の大きさを表します。</p>
+  <div class="equation">φ = θ + γ,　s<sub>z</sub> = (r² − R²) / (r² + R²)<br>(s<sub>x</sub>, s<sub>y</sub>) = 2Rr / (r² + R²) (cos φ, sin φ)</div>
+  <p>中心は −z、半径 R で面内、無限遠で +z を向きます。γ = 0° はネール型、90° はブロッホ型です。全平面で Q = ∫ s · (∂ₓs × ∂ᵧs) dx dy / (4π) = −1 です。面内角の累積回転と Q は異なる量です。</p>
+  <h3>計算の範囲とキー操作</h3>
+  <p>表示は無限平面の一部です。長さは任意単位です。芯を指定の位置に置いた静的な配置を順に描いています。再生速度は表示の速さだけを変えます。</p>
+  <p>図にフォーカスした状態で矢印キーを押すと芯が移動します。Shift を押しながらで観測点、対では Option / Alt を押しながらで反渦を動かせます。スペースキーは再生と一時停止です。</p>
+</dialog>
+<script>
+'use strict';
+const PI=Math.PI, TAU=2*PI, DEG=180/PI, EPS=1e-7;
+const {cos,sin,atan2,hypot,abs,min,max,round,floor}=Math;
+const clamp=(v,a,b)=>max(a,min(b,v));
+const wrap=x=>((x%TAU)+TAU)%TAU;
+const lerp=(x,y,t)=>x+(y-x)*t;
+const $=id=>document.getElementById(id);
+const kinds=Array.from(document.querySelectorAll('[data-kind]')), winders=Array.from(document.querySelectorAll('[data-n]'));
+const names={vortex:'渦',anti:'反渦',pair:'渦・反渦対',sky:'スキルミオン'};
+const cyan='#69ebcf',gold='#ffd174',white='#eff6ff',muted='#a3b6d0',lineColor='#35445c',ink='#0b1425';
+const font='-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif',mono='"SFMono-Regular",Consolas,monospace';
+function sig(v,n=0){let r=Number(v.toFixed(n));return (r<0?'−':r>0?'+':'')+abs(r).toFixed(n)}
+function xy(x,y){return '('+Number(x.toFixed(2)).toFixed(2)+', '+Number(y.toFixed(2)).toFixed(2)+')'}
+let kind='vortex',magnitude=1,phase=PI/2,R=1.6,probe=[0,0],diff=false;
+let path=[],free=[],track=[],pos=0,route='circle',playing=false,last=0,animId=0;
+let frame,baseline,turn,view,drag=null,graphDrag=null;
+const isPair=()=>kind==='pair',isSky=()=>kind==='sky',winding=()=>kind==='anti'?-magnitude:kind==='vortex'?magnitude:1;
+function preset(which,t){
+  const a=PI+TAU*t;
+  return which==='circle'?[2.15*cos(a),2.15*sin(a),2.91,-1.1]:[-2.95+5.9*t,.75,2.91,-1.1];
+}
+function interpolate(f,g,q){return f.map((x,i)=>lerp(x,g[i],q))}
+function pointAt(t){
+  if(route!=='free')return preset(route,t);
+  const k=clamp(t,0,1)*(path.length-1),i=floor(k);
+  return i>=path.length-1?path[path.length-1]:interpolate(path[i],path[i+1],k-i);
+}
+// Each element is a spin (sx,sy,sz), its azimuth and the norm of its in-plane projection.
+function spin(x,y,f){
+  const u=x-f[0],v=y-f[1],r2=u*u+v*v;
+  if(isSky()){
+    const d=r2+R*R,sc=2*R/d,mag=sc*Math.sqrt(r2),a=r2<EPS*EPS?null:atan2(v,u)+phase;
+    return [sc*(u*cos(phase)-v*sin(phase)),sc*(v*cos(phase)+u*sin(phase)),(r2-R*R)/d,a,mag];
+  }
+  if(r2<EPS*EPS)return null;
+  let a=phase+winding()*atan2(v,u);
+  if(isPair()){
+    const dx=x-f[2],dy=y-f[3];
+    if(dx*dx+dy*dy<EPS*EPS)return null;
+    a-=atan2(dy,dx);
+  }
+  return [cos(a),sin(a),0,a,1];
+}
+function separation(s,b){return (!s||!b)?null:Math.acos(clamp(s[0]*b[0]+s[1]*b[1]+s[2]*b[2],-1,1))}
+// Unwrap each core separately before applying its winding number. A segment through
+// the probe has no continuous azimuth. Never count a jump across that point as a turn.
+function advance(prev,f,g){
+  let delta=0,cut=false;
+  for(let k=0;k<=(isPair()?2:0);k+=2){
+    const x=probe[0]-f[k],y=probe[1]-f[k+1],u=probe[0]-g[k],v=probe[1]-g[k+1];
+    const r1=hypot(x,y),r2=hypot(u,v);
+    if(r2<EPS)return {a:null,broken:true,cut:true};
+    if(r1<EPS){cut=true;continue}
+    const cross=x*v-y*u,dot=x*u+y*v;
+    let angle=atan2(cross,dot);
+    if(route==='circle'&&k===0){
+      // The actual arc may enclose P even if its chord does not.
+      const r=hypot(...probe),z=f[0]*probe[1]-f[1]*probe[0],z2=probe[0]*g[1]-probe[1]*g[0];
+      if(abs(r-2.15)<EPS && z>=0 && z2>=0){cut=true;continue}
+      if(r<2.15 && angle< -PI/2)angle+=TAU;
+    }else if(dot<=0 && abs(cross)<EPS*(r1+r2)){cut=true;continue}
+    delta+=(k===0?winding():-1)*angle;
+  }
+  return {a:cut||prev.a===null?0:prev.a+delta,broken:prev.broken||cut,cut};
+}
+function startTrack(){
+  const s=spin(...probe,path[0]),bad=!s||s[3]===null;
+  return {a:bad?null:0,broken:bad,cut:bad};
+}
+function computeTrack(){
+  track=[startTrack()];
+  for(let i=1;i<path.length;i++)track.push(advance(track[i-1],path[i-1],path[i]));
+}
+function setPosition(t){
+  pos=path.length===1?0:clamp(t,0,1);
+  const i=min(path.length-1,floor(pos*(path.length-1)+1e-10));
+  frame=pointAt(pos);baseline=path[0];
+  turn=abs(pos*(path.length-1)-i)<1e-9?track[i]:advance(track[i],path[i],frame);
+}
+function choosePath(mode){
+  stop();
+  if(mode==='free'){
+    if(!free.length)free=[frame.slice()];
+    path=free;
+  }else path=Array.from({length:721},(_,i)=>preset(mode,i/720));
+  route=mode;$('program').value=mode;
+  computeTrack();setPosition(mode==='free'?1:0);paint();
+}
+function beginManual(){
+  const here=frame.slice();
+  if(route!=='free')free=[here];
+  else if(pos<1){
+    const k=(path.length-1)*pos;
+    free=path.slice(0,floor(k)+1);
+    if(k-floor(k)>1e-8)free.push(here);
+  }
+  path=free;route='free';$('program').value=route;
+  computeTrack();setPosition(1);
+}
+function appendFrame(f){
+  if(path.length>=5000){
+    toast('記録の上限です。「現在を基準に」で新しい軌跡を描けます。');
+    return;
+  }
+  const b=path[path.length-1];
+  if(f.every((x,i)=>abs(x-b[i])<1e-8))return;
+  track.push(advance(track[track.length-1],b,f));
+  path.push(f);setPosition(1);
+}
+function moveCore(k,x,y){
+  let f=frame.slice(),a=f[k],b=f[k+1];
+  if(isPair()){
+    // Stop on the near side of the exclusion disk, even for a large pointer jump.
+    const dx=a-f[2-k],dy=b-f[3-k],u=x-a,v=y-b;
+    const A=u*u+v*v,B=dx*u+dy*v,C=dx*dx+dy*dy-.85*.85,D=B*B-A*C;
+    if(A>0&&B<0&&D>0){
+      const t=(-B-Math.sqrt(D))/A;
+      if(t<1){x=a+max(0,t-1e-6)*u;y=b+max(0,t-1e-6)*v}
+    }
+  }
+  f[k]=x;f[k+1]=y;
+  appendFrame(f);
+}
+const rampDirection=['#54dfff','#56f1ca','#a7f179','#ffe16c','#ff9f60','#ff7893','#cc90ff','#85a3ff','#54dfff'];
+const rampShift=['#445979','#498fd8','#3fd8df','#d8ef8c','#ffb941','#fd6066'];
+const rampSky=['#fa7a82','#ffbb6d','#f5ecb2','#62e4dc','#659eff'];
+function palette(colors){
+  const vals=colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+  return Array.from({length:361},(_,j)=>{
+    const u=j*(vals.length-1)/360,i=min(vals.length-2,floor(u));
+    const rgb=vals[i].map((x,k)=>round(lerp(x,vals[i+1][k],u-i)));
+    return {css:'rgb('+rgb.join(',')+')',rgb};
+  });
+}
+const hue=palette(rampDirection),heat=palette(rampShift),elevation=palette(rampSky);
+const colorFor=(s,b)=>!s?null:diff?b?heat[round(separation(s,b)*DEG*2)]:null:isSky()?elevation[round((1+s[2])*180)]:hue[round(wrap(s[3])*DEG)];
+function setup(c,ratio){
+  const r=c.getBoundingClientRect(),d=ratio||min(2.5,window.devicePixelRatio||1);
+  const w=r.width,h=r.height;
+  if(c.width!==round(w*d)||c.height!==round(h*d)){c.width=round(w*d);c.height=round(h*d)}
+  const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+  ctx.lineCap=ctx.lineJoin='round';return {ctx,w,h,d};
+}
+function segment(c,x,y,u,v,col,l=1){
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=l;c.strokeStyle=col;c.stroke();
+}
+function circle(c,x,y,r,fill,stroke,width=1){
+  c.beginPath();c.arc(x,y,r,0,TAU);
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+function txt(c,s,x,y,size,col,align='center',weight='450',family=font){
+  c.font=weight+' '+size+'px '+family;c.textAlign=align;c.textBaseline='middle';c.fillStyle=col;c.fillText(s,x,y);
+}
+function arrow(c,x,y,dx,dy,len,col,weight=1){
+  const mag=hypot(dx,dy),l=mag*len;
+  if(l<3){circle(c,x,y,1.3,col);return}
+  const ux=dx/mag,uy=dy/mag,r=l/2,sw=min(3.1,max(1.3,len*.096))*weight;
+  const tipX=x+r*ux,tipY=y+r*uy,h=min(l*.46,max(sw*2.8,len*.34)),w=h*.54;
+  const bx=tipX-h*ux,by=tipY-h*uy;
+  segment(c,x-r*ux,y-r*uy,bx+ux*h*.35,by+uy*h*.35,col,sw);
+  c.fillStyle=col;c.beginPath();c.moveTo(tipX,tipY);
+  c.lineTo(bx-w*uy,by+w*ux);c.lineTo(bx+ux*.15*h,by+uy*.15*h);
+  c.lineTo(bx+w*uy,by-w*ux);c.closePath();c.fill();
+}
+function drawIcons(){
+  for(const [i,el] of [$('logo'),...kinds.map(b=>b.querySelector('canvas'))].entries()){
+    const c=el.getContext('2d');el.width=el.height=126;
+    c.setTransform(3,0,0,3,0,0);c.lineJoin=c.lineCap='round';
+    if(i===0){
+      for(let j=0;j<11;j++){
+        const a=TAU*j/11;c.save();c.translate(21,21);c.rotate(a);
+        c.fillStyle='hsl('+(160+3*j)+',76%,'+(48+2.5*j)+'%)';
+        c.beginPath();c.moveTo(6,-3);c.quadraticCurveTo(14,-2,17,8);c.lineTo(20,1);c.quadraticCurveTo(15,-6,6,-3);c.fill();c.restore();
+      }
+      continue;
+    }
+    const selected=kinds[i-1].getAttribute('aria-pressed')==='true';
+    const col=selected?cyan:'#a8bed2',alt=selected?'#dbfff8':'#a8bed2';
+    for(let j=0;j<8;j++){
+      const a=j*PI/4,x=21+14*cos(a),y=21-14*sin(a);
+      let b=i===2?-a+PI/2:i===4?a:a+PI/2;
+      if(i===3)b=atan2(21-y,x-13)-atan2(21-y,x-29);
+      arrow(c,x,y,cos(b),-sin(b),9,j%2?alt:col,1.05);
+    }
+    if(i===3){circle(c,14,21,4,null,col,1.25);circle(c,28,21,4,null,col,1.25);txt(c,'+',14,21,8,col);txt(c,'−',28,21,8,col)}
+    else{circle(c,21,21,i===4?6:3.1,i===4?'#fc9266':col);if(i===4)circle(c,21,21,2,ink)}
+  }
+}
+function drawScale(){
+  const {ctx:c,w,h} =setup($('scale'));
+  if(w<1||h<1)return;
+  const a=diff?rampShift:isSky()?rampSky:rampDirection;
+  const start=diff?20:isSky()?24:10,end=w-start,g=c.createLinearGradient(start,0,end,0);
+  a.forEach((v,i)=>g.addColorStop(i/(a.length-1),v));
+  segment(c,start,h-4,end,h-4,g,4);
+  if(diff||isSky()){
+    const labels=diff?['0°','90°','180°']:['−z','面内','+z'];
+    labels.forEach((s,i)=>txt(c,s,lerp(start,end,i/2),h/2-4,11,'#ccdbed'));
+  }else for(let j=0;j<=4;j++)arrow(c,lerp(start,end,j/4),h/2-4,cos(j*PI/2),-sin(j*PI/2),11.5,a[2*j],1.18);
+  $('scale').setAttribute('aria-label',diff?'色は基準との角度 0度から180度':isSky()?'色は z 成分。赤は下、黄は面内、青は上':'色は矢印の向き。水色は右、黄緑は上、橙は左、紫は下');
+}
+const tintCanvas=document.createElement('canvas');
+function tint(c,w,h,sc){
+  const nx=Math.ceil(w/9),ny=Math.ceil(h/9);
+  if(tintCanvas.width!==nx||tintCanvas.height!==ny){tintCanvas.width=nx;tintCanvas.height=ny}
+  const ctx=tintCanvas.getContext('2d'),im=ctx.createImageData(nx,ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const x=((i+.5)/nx-.5)*w/sc,y=(.5-(j+.5)/ny)*h/sc,s=spin(x,y,frame),b=diff?spin(x,y,baseline):null;
+    const p=colorFor(s,b),k=(j*nx+i)*4;
+    const gain=diff?.21:isSky()?.17:.105;
+    const r=p?p.rgb:[0,0,0];
+    im.data[k]=7+r[0]*gain;im.data[k+1]=14+r[1]*gain;im.data[k+2]=28+r[2]*gain;im.data[k+3]=255;
+  }
+  ctx.putImageData(im,0,0);c.drawImage(tintCanvas,0,0,w,h);
+}
+function xyCanvas(f,i=0){return [view.w/2+f[i]*view.sc,view.h/2-f[i+1]*view.sc]}
+function drawRoute(c,k){
+  if(!$('trail').checked||path.length<2)return;
+  const p=pos*(path.length-1),col=k===2?'#ffabc1':'#f0f6ff';
+  const paintLine=(future)=>{
+    c.beginPath();c.moveTo(...xyCanvas(frame,k));
+    if(future){for(let j=floor(p)+1;j<path.length;j++)c.lineTo(...xyCanvas(path[j],k))}
+    else{for(let j=Math.ceil(p)-1;j>=0;j--)c.lineTo(...xyCanvas(path[j],k))}
+    c.strokeStyle='rgba(5,10,18,.78)';c.lineWidth=future?2.8:3.7;c.stroke();
+    c.globalAlpha=future?.66:.90;c.lineWidth=future?1.2:1.8;c.strokeStyle=col;c.stroke();c.globalAlpha=1;
+  };
+  c.save();c.setLineDash([4,6]);paintLine(true);c.setLineDash([]);paintLine(false);
+  if(route!=='free'&&k===0){
+    const a=route==='circle'?.26:.69;
+    const [x,y]=xyCanvas(pointAt(a)),[u,v]=xyCanvas(pointAt(a+.001)),d=hypot(u-x,v-y);
+    arrow(c,x,y,(u-x)/d,(v-y)/d,17,white,1.3);
+  }
+  if(pos>.025&&hypot(frame[k]-baseline[k],frame[k+1]-baseline[k+1])>.26)circle(c,...xyCanvas(baseline,k),4,ink,col,1.3);
+  c.restore();
+}
+function drawField(){
+  const {ctx:c,w,h}=setup($('field'));
+  if(w<65||h<65)return;
+  const step=min(w,h)/Number($('density').value);
+  const cr=clamp(step*.72,15,22),pr=clamp(step*.70,15,20),nx=floor((w/2-step*.44)/step),ny=floor((h/2-step*.44)/step);
+  let rangeX=abs(probe[0]),rangeY=abs(probe[1]);
+  for(const f of path){
+    rangeX=max(rangeX,abs(f[0]),isPair()?abs(f[2]):0);
+    rangeY=max(rangeY,abs(f[1]),isPair()?abs(f[3]):0);
+  }
+  const padding=max(cr,pr)+8;
+  const sc=min(min(w,h)/8,(w/2-padding)/max(.01,rangeX),(h/2-padding)/max(.01,rangeY));
+  view={w,h,sc,cr,pr};
+  tint(c,w,h,sc);
+  const core=xyCanvas(frame),other=xyCanvas(frame,2),pin=xyCanvas(probe);
+  const ghost=$('ghost').checked,drawOther=isPair();
+  for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++){
+    const u=i*step,v=j*step,x=w/2+u,y=h/2-v;
+    if(hypot(x-core[0],y-core[1])<cr+step*.25||(drawOther&&hypot(x-other[0],y-other[1])<cr+step*.25)||hypot(x-pin[0],y-pin[1])<pr+step*.25)continue;
+    const s=spin(u/sc,v/sc,frame),b=ghost||diff?spin(u/sc,v/sc,baseline):null;
+    if(!s)continue;
+    if(ghost&&b&&separation(s,b)>.045){
+      arrow(c,x,y,b[0],-b[1],step*.79,'rgba(246,249,255,.48)',.7);
+    }
+    const p=colorFor(s,b);
+    arrow(c,x,y,s[0],-s[1],step*.79,p?p.css:'#98a2ae');
+  }
+  drawRoute(c,0);if(isPair())drawRoute(c,2);
+  const symbol=(p,n)=>{
+    const [x,y]=p;
+    c.save();c.shadowColor='#000b';c.shadowBlur=6;
+    circle(c,x,y,cr+2.5,'#09131fbe','#09131faa',2);
+    c.shadowBlur=0;
+    circle(c,x,y,cr,ink,white,2);
+    txt(c,n,x,y,cr*.87,white,'center','660',mono);
+    for(let i=0;i<4;i++){
+      const a=i*PI/2;
+      segment(c,x+(cr+2)*cos(a),y+(cr+2)*sin(a),x+(cr+5)*cos(a),y+(cr+5)*sin(a),white,1.6);
+    }
+    c.restore();
+  };
+  symbol(core,isSky()?'−z':sig(winding()));
+  if(isPair())symbol(other,'−1');
+  const ps=spin(...probe,frame);
+  const x=pin[0],y=pin[1],near=hypot(x-core[0],y-core[1])<cr+pr+2||(isPair()&&hypot(x-other[0],y-other[1])<cr+pr+2);
+  c.save();c.shadowColor='#000a';c.shadowBlur=4;
+  if(!near){
+    circle(c,x,y,pr+2.5,ink,ink);
+    circle(c,x,y,pr,'#242330',gold,2);
+    c.shadowBlur=0;
+    if(ps)arrow(c,x,y,ps[0],-ps[1],pr*1.42,gold,1.2);
+  }else{
+    c.shadowBlur=0;circle(c,x,y,cr+4,null,gold,2);
+    if(ps&&ps[3]!==null){
+      const dx=ps[0]/ps[4],dy=-ps[1]/ps[4];
+      arrow(c,x+(cr+4)*dx,y+(cr+4)*dy,dx,dy,14,gold,1.5);
+    }
+  }
+  const alignX=x>w-pr-23?-1:1,alignY=y<pr+23?1:-1;
+  const d=near?cr+3:pr;
+  let lx=x+alignX*.86*d,ly=y+alignY*.86*d;
+  if(hypot(lx-core[0],ly-core[1])<cr+8||(isPair()&&hypot(lx-other[0],ly-other[1])<cr+8))lx=x-alignX*.86*d;
+  circle(c,lx,ly,9.5,gold,ink,1.2);txt(c,'P',lx,ly,12,'#1b1b25','center','700');
+  view.badge=[lx,ly];
+  c.restore();
+}
+function drawDial(s,b){
+  const {ctx:c,w,h}=setup($('dial')),cx=w/2,cy=h/2,r=min(cx,cy)-3;
+  if(r<8)return;
+  circle(c,cx,cy,r,'#0c1523','#35465e');
+  for(let j=0;j<48;j++){
+    const a=j*PI/24,x=cos(a),y=-sin(a);
+    const t=j%12===0?9:j%3===0?6:3;
+    segment(c,cx+x*(r-t),cy+y*(r-t),cx+x*(r-1),cy+y*(r-1),j%12===0?'#91a4bc':'#42556c');
+  }
+  for(let j=0;j<2;j++){
+    const a=j*PI/2;
+    segment(c,cx-cos(a)*r*.8,cy-sin(a)*r*.8,cx+cos(a)*r*.8,cy+sin(a)*r*.8,'#273447');
+  }
+  if(b&&b[3]!==null){
+    const u=cos(b[3]),v=-sin(b[3]);
+    c.setLineDash([2.5,4]);segment(c,cx,cy,cx+u*r*.82,cy+v*r*.82,'#c4cee1',1.6);c.setLineDash([]);
+    circle(c,cx+u*r*.82,cy+v*r*.82,2.8,ink,'#d9e4f3',1.3);
+  }
+  if(s&&s[3]!==null){
+    const a=s[3],x=s[0],y=-s[1];
+    if(b&&b[3]!==null&&turn.a!==null&&!turn.broken){
+      const amt=turn.a%TAU;
+      c.beginPath();c.arc(cx,cy,.60*r,-b[3],-b[3]-amt,amt>0);
+      c.lineWidth=2.7;c.strokeStyle='#ffd17499';c.stroke();
+    }
+    const d=.75*r,l=d*s[4],ux=cos(a),uy=-sin(a),head=min(12,l*.5);
+    segment(c,cx,cy,cx+x*d-ux*head*.5,cy+y*d-uy*head*.5,gold,3);
+    c.beginPath();c.moveTo(cx+x*d,cy+y*d);c.lineTo(cx+x*d-ux*head-uy*head*.48,cy+y*d-uy*head+ux*head*.48);c.lineTo(cx+x*d-ux*head+uy*head*.48,cy+y*d-uy*head-ux*head*.48);c.closePath();c.fillStyle=gold;c.fill();
+    circle(c,cx,cy,4,gold,ink,1.4);
+  }else txt(c,isSky()?'−z':'—',cx,cy,16,gold,'center','550');
+  if(w>127){
+    txt(c,'x',cx+r-6,cy+11,11,muted,'center','500',mono);
+    txt(c,'y',cx+10,cy-r+7,11,muted,'center','500',mono);
+  }
+}
+let graphBox={};
+function chart(){
+  const {ctx:c,w,h}=setup($('chart'));
+  if(w<60||h<30)return;
+  let low=0,high=0;
+  for(const q of track)if(q.a!==null){low=min(low,q.a*DEG);high=max(high,q.a*DEG)}
+  if(turn.a!==null){low=min(low,turn.a*DEG);high=max(high,turn.a*DEG)}
+  const unit=high-low<=90?15:high-low<=360.001?45:90;
+  low=floor((low+.0001)/unit)*unit;high=Math.ceil((high-.0001)/unit)*unit;
+  if(low===high){low=-45;high=45}
+  const left=max(35,10+7*max(sig(low).length,sig(high).length)),right=w-7,top=9,bot=h-22;
+  graphBox={left,right};
+  const px=t=>lerp(left,right,t),py=a=>lerp(bot,top,(a*DEG-low)/(high-low));
+  const ticks=[low,low<0&&high>0?0:(low+high)/2,high];
+  for(const a of ticks){
+    const y=py(a/DEG);
+    if(a!==0&&a!==low&&a!==high&&min(bot-y,y-top)<14)continue;
+    segment(c,left,y,right,y,a===0?'#495a73':'#2a374a');
+    txt(c,sig(a)+'°',left-6,y,10.5,muted,'right','400',mono);
+  }
+  for(let q of [.25,.5,.75]){
+    c.setLineDash([1,4]);segment(c,px(q),top,px(q),bot,'#304257');c.setLineDash([]);
+  }
+  txt(c,'基準',left,h-7,10.5,muted,'left');txt(c,'終点',right,h-7,10.5,muted,'right');
+  const N=track.length-1;
+  function trace(until,actual){
+    if(!N)return;
+    c.beginPath();let lift=true;
+    for(let j=0;j<=floor(N*until);j++){
+      const d=track[j];
+      if(d.a===null){lift=true;continue}
+      if(lift||d.cut)c.moveTo(px(j/N),py(d.a));else c.lineTo(px(j/N),py(d.a));
+      lift=false;
+    }
+    if(actual&&!lift&&turn.a!==null&&!turn.cut)c.lineTo(px(pos),py(turn.a));
+    c.strokeStyle=actual?gold:'#778aa6';c.lineWidth=actual?2.2:1.5;
+    if(!actual)c.setLineDash([3,4]);c.stroke();c.setLineDash([]);
+  }
+  trace(1,false);trace(pos,true);
+  segment(c,px(pos),top,px(pos),bot,'#ffd1748c',1.3);
+  if(turn.a!==null)circle(c,px(pos),py(turn.a),4.2,gold,ink,1.1);
+}
+function describe(s){
+  if(!s||s[3]===null)return isSky()?'中心のスピンは −z を向き、面内角は定まりません。':'芯が P と重なり、ここでのスピンの向きは定まりません。';
+  if(turn.broken)return '芯が P を通過したため、通過後から累積回転角を測り直しています。';
+  if(diff){
+    const b=spin(...probe,baseline),a=separation(s,b);
+    return a===null?'基準では P が芯と重なり、なす角を計算できません。':'P で基準のスピンとなす角は '+round(a*DEG)+'°。暖色の場所ほど向きが大きく変わります。';
+  }
+  if(route==='circle'){
+    const r=hypot(...probe);
+    if(abs(r-2.15)<EPS)return 'P が経路上にあります。芯が P に重なる瞬間は面内角が定まりません。';
+    if(r>2.15)return 'P は円の外側です。スピンは途中で向きを変えますが、1 周の累積回転角は 0° です。';
+    if(isSky())return 'P は円の内側です。芯が 1 周すると面内成分が +360° 回転します。';
+    return '芯が P のまわりを反時計回りに 1 周すると、P のスピンは '+sig(winding()*360)+'° 回転します。';
+  }
+  if(route==='line')return '芯が P の近くを通るとき、スピンの向きは短い移動で大きく変わります。';
+  if(path.length===1)return 'いまの配置が基準です。白い芯をドラッグして、新しい経路を描いてください。';
+  return '手動の軌跡は再生できます。P を動かすと別の点での回転を比較できます。';
+}
+function measure(){
+  const s=spin(...probe,frame),b=spin(...probe,baseline);
+  $('xy').textContent=xy(...probe);
+  $('corexy').textContent=(isPair()?'+1 の芯 ':'芯 ')+xy(...frame);
+  $('degrees').textContent=s&&s[3]!==null?round(wrap(s[3])*DEG)%360+'°':'—';
+  $('rotation').textContent=turn.a===null?'—':sig(turn.a*DEG)+'°';
+  $('turns').textContent=turn.a===null?'未定義':sig(turn.a/TAU,2)+' 回転';
+  $('spinZ').hidden=!isSky();if(isSky())$('spinZ').textContent='sᶻ '+sig(s[2],2);
+  $('note').textContent=describe(s);
+  drawDial(s,b);chart();
+}
+function sliderFill(el){el.style.setProperty('--fill',100*(+el.value-Number(el.min))/(Number(el.max)-Number(el.min))+'%')}
+function paint(){
+  drawField();measure();
+  $('progress').value=String(round(pos*1000));sliderFill($('progress'));
+  $('percent').textContent=round(pos*100)+'%';
+  $('progress').disabled=$('play').disabled=path.length<2;
+  $('playText').textContent=playing?'一時停止':pos===1?'もう一度':'再生';
+  $('playIcon').setAttribute('d',playing?'M4 3h4v14H4ZM12 3h4v14h-4Z':'M5 3 17 10 5 17Z');
+}
+function settings(){
+  for(const b of kinds)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
+  for(const b of winders){
+    b.setAttribute('aria-pressed',String(Number(b.dataset.n)===magnitude));
+    b.textContent=sig((kind==='anti'?-1:1)*Number(b.dataset.n));
+  }
+  $('vN').textContent='n = '+sig(kind==='vortex'?magnitude:1);
+  $('aN').textContent='n = '+sig(kind==='anti'?-magnitude:-1);
+  $('windRow').hidden=isPair()||isSky();$('pairRow').hidden=!isPair();$('radiusRow').hidden=!isSky();
+  $('phaseLabel').textContent=isSky()?'ヘリシティ γ':'共通の位相 γ';
+  $('phaseVal').textContent=$('phase').value+'°';$('radVal').textContent=R.toFixed(1);
+  $('densityVal').textContent=$('density').value;
+  $('direction').textContent=isSky()?'面外成分 sᶻ':'スピンの向き';
+  $('direction').setAttribute('aria-pressed',String(!diff));$('change').setAttribute('aria-pressed',String(diff));
+  $('grab').textContent=isPair()?'両方の芯をドラッグ':'芯をドラッグ';
+  $('caption').textContent=isSky()?'矢印は面内成分です。中心で下向き、半径 R で水平、遠方で上向きになります。':isPair()?'自動再生では +1 の芯だけが動きます。両方の芯を囲むと巻き付き数は 0 です。':'色は各点のスピンの向き、または基準との角度を示します。';
+  for(const id of ['phase','density','radius'])sliderFill($(id));
+  drawIcons();drawScale();
+}
+function resetModel(value=kind){
+  stop();kind=value;magnitude=1;diff=false;probe=[0,0];free=[];
+  $('phase').value=isSky()?0:isPair()?0:90;phase=+$('phase').value/DEG;
+  $('density').value=17;$('radius').value=1.6;R=1.6;$('speed').value='1';$('trail').checked=true;$('ghost').checked=false;
+  settings();choosePath('circle');
+}
+function stop(){playing=false;cancelAnimationFrame(animId);last=0}
+function tick(t){
+  if(!playing)return;
+  const duration=route==='free'?clamp(24*path.length,3400,16000):route==='line'?6200:9000;
+  const dt=last?min(80,t-last):0;last=t;
+  setPosition(pos+dt*Number($('speed').value)/duration);
+  if(pos===1)stop();
+  paint();
+  if(playing)animId=requestAnimationFrame(tick);
+}
+function toggle(){
+  if(playing){stop();paint();return}
+  if(path.length<2)return;
+  if(pos>=1)setPosition(0);
+  playing=true;last=0;paint();animId=requestAnimationFrame(tick);
+}
+function seek(t){stop();setPosition(t);paint()}
+let toastTimer;
+function toast(message){
+  clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;
+  toastTimer=setTimeout(()=>$('toast').hidden=true,2700);
+}
+function moveProbe(x,y){
+  probe=[x,y];computeTrack();setPosition(pos);
+}
+function coords(e){
+  const r=$('field').getBoundingClientRect();
+  return [e.clientX-r.left,e.clientY-r.top];
+}
+function limits(x,y){
+  const m=max(view.cr,view.pr)+8;
+  const bx=(view.w/2-m)/view.sc,by=(view.h/2-m)/view.sc;
+  return [clamp(x,-bx,bx),clamp(y,-by,by)];
+}
+function target(p){
+  const dist=q=>hypot(p[0]-q[0],p[1]-q[1]);
+  const dA=dist(xyCanvas(frame)),dB=isPair()?dist(xyCanvas(frame,2)):Infinity,dP=dist(xyCanvas(probe));
+  if(dist(view.badge)<12||(dP<view.pr+9&&dP<min(dA,dB)))return -1;
+  if(dB<dA&&dB<view.cr+15)return 2;
+  return 0;
+}
+const field=$('field');
+field.addEventListener('pointerdown',e=>{
+  if(drag||e.button!==0)return;
+  e.preventDefault();stop();field.setPointerCapture(e.pointerId);
+  field.focus({preventScroll:true});
+  const p=coords(e),k=target(p),q=k===-1?xyCanvas(probe):xyCanvas(frame,k);
+  const hit=hypot(p[0]-q[0],p[1]-q[1])<view.cr+14||k<0;
+  drag={k,id:e.pointerId,delta:hit?[p[0]-q[0],p[1]-q[1]]:[0,0],started:false};
+  if(!hit)pointerMove(e);else paint();
+});
+function pointerMove(e){
+  const p=coords(e);
+  if(!drag){
+    const d=target(p);
+    field.style.cursor=d===-1||hypot(p[0]-xyCanvas(frame,d)[0],p[1]-xyCanvas(frame,d)[1])<view.cr+10?'grab':'crosshair';
+    return;
+  }
+  if(drag.id!==e.pointerId)return;
+  field.style.cursor='grabbing';
+  const {delta,k}=drag;
+  const [x,y]=limits((p[0]-delta[0]-view.w/2)/view.sc,(view.h/2+delta[1]-p[1])/view.sc);
+  if(k===-1)moveProbe(x,y);
+  else{
+    if(!drag.started){
+      if(hypot(x-frame[k],y-frame[k+1])<.01)return;
+      beginManual();drag.started=true;
+    }
+    moveCore(k,x,y);
+  }
+  schedule();
+}
+field.addEventListener('pointermove',pointerMove);
+function release(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  if(e.type==='pointerup'&&drag.started)pointerMove(e);
+  drag=null;field.style.cursor='grab';paint();
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(name,release);
+field.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();toggle();return}
+  const v={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];
+  if(!v)return;
+  e.preventDefault();stop();
+  if(e.shiftKey)moveProbe(...limits(probe[0]+v[0],probe[1]+v[1]));
+  else{
+    if(route!=='free'||pos<1)beginManual();
+    const k=isPair()&&e.altKey?2:0;moveCore(k,...limits(frame[k]+v[0],frame[k+1]+v[1]));
+  }
+  paint();
+});
+function chartMove(e){
+  const x=e.clientX-$('chart').getBoundingClientRect().left;
+  seek((x-graphBox.left)/(graphBox.right-graphBox.left));
+}
+$('chart').onpointerdown=e=>{if(e.button||graphDrag!==null)return;graphDrag=e.pointerId;$('chart').setPointerCapture(graphDrag);chartMove(e)};
+$('chart').onpointermove=e=>{if(graphDrag===e.pointerId)chartMove(e)};
+$('chart').onlostpointercapture=()=>graphDrag=null;
+$('chart').onpointerup=()=>graphDrag=null;
+$('play').onclick=toggle;$('reset').onclick=()=>resetModel();
+$('program').onchange=e=>choosePath(e.target.value);
+$('progress').oninput=e=>seek(Number(e.target.value)/1000);
+$('direction').onclick=()=>{diff=false;settings();paint()};
+$('change').onclick=()=>{diff=true;settings();paint()};
+$('trail').onchange=$('ghost').onchange=paint;
+$('rebase').onclick=()=>{free=[frame.slice()];choosePath('free');toast('今の配置を基準にしました。芯を動かして比較できます。')};
+for(const b of kinds)b.onclick=()=>{if(b.dataset.kind!==kind)resetModel(b.dataset.kind)};
+for(const b of winders)b.onclick=()=>{magnitude=Number(b.dataset.n);computeTrack();setPosition(pos);settings();paint()};
+for(const id of ['phase','radius','density'])$(id).oninput=()=>{
+  phase=Number($('phase').value)/DEG;R=Number($('radius').value);settings();paint();
+};
+$('about').onclick=()=>{stop();paint();$('help').showModal()};
+$('close').onclick=()=>$('help').close();
+$('help').onclick=e=>{if(e.target===$('help')&&!(e.clientX>e.target.getBoundingClientRect().left&&e.clientX<e.target.getBoundingClientRect().right&&e.clientY>e.target.getBoundingClientRect().top&&e.clientY<e.target.getBoundingClientRect().bottom))$('help').close()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();paint()}});
+let queued=false;
+function schedule(){
+  if(queued)return;
+  queued=true;requestAnimationFrame(()=>{queued=false;paint()});
+}
+function adapt(){
+  drawScale();paint();
+}
+$('exportClose').onclick=()=>$('exportBox').close();
+$('save').onclick=()=>{
+  stop();paint();
+  const out=document.createElement('canvas'),c=out.getContext('2d'),W=1500,pad=50;
+  const dw=W-2*pad,dh=round(dw*view.h/view.w);
+  out.width=W;out.height=dh+285;
+  c.fillStyle='#0b1019';c.fillRect(0,0,W,out.height);
+  const label=isSky()?'Q = −1    R = '+R.toFixed(1):isPair()?'n = +1, −1':'n = '+sig(winding());
+  txt(c,'位相欠陥とスピン分布    /    '+names[kind],pad,59,33,white,'left','620');
+  txt(c,label+'     γ = '+$('phase').value+'°',W-pad,59,25,cyan,'right','550');
+  c.drawImage(field,pad,114,dw,dh);
+  const yy=dh+165;
+  txt(c,diff?'基準となす角 α':isSky()?'面外成分 sᶻ':'面内の向き',pad,yy,23,white,'left');
+  c.drawImage($('scale'),pad+205,yy-25,390,46);
+  txt(c,'観測点 P '+xy(...probe)+'     φ = '+$('degrees').textContent+'     累積 '+$('rotation').textContent,W-pad,yy,22,gold,'right');
+  txt(c,($('ghost').checked?'薄い白の矢印は移動前の配置。':'')+'芯の位置を変えた静的な配置の比較',pad,yy+65,20,muted,'left');
+  txt(c,'Soliton Lab',W-pad,yy+65,22,muted,'right','650');
+  const a=$('download');
+  a.download='spin-'+kind+'-'+round(100*pos)+'.png';
+  a.href=$('exportPreview').src=out.toDataURL('image/png');
+  $('exportBox').showModal();
+};
+resetModel();
+new ResizeObserver(adapt).observe($('viewport'));
+window.addEventListener('resize',adapt);
+</script>
+</body></html>
