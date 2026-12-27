@@ -267,18 +267,33 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
   #program,#speed{font-size:11px;letter-spacing:-.03em}
 }
 @media (pointer:coarse){.ctrl button,.ctrl select,.step button,.switch{min-height:40px}input[type=range]{height:34px}}
-
-#toLab{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:var(--mint);font:600 14px/1.45 system-ui,sans-serif;letter-spacing:.025em;text-decoration:none}
-#toLab:hover{color:#c2fff3;text-decoration:underline;text-underline-offset:4px}
-#toLab svg{transform:rotate(180deg)}
-@media(max-width:840px){#toLab{font-size:13px;gap:4px}.brand h1{margin-left:2px;padding-left:10px}}
-@media(max-width:690px){#toLab{min-height:0;line-height:1.25;font-size:12px;gap:3px;padding:6px 2px 3px 0}#toLab svg{width:14px;height:14px}.brand h1{padding:0;margin:0}.brand{grid-template-rows:25px 25px}}
-@media(max-width:350px){header{gap:4px}.brand{column-gap:4px}.brand h1{font-size:13px}}
+#curveControls{display:flex;align-items:center;justify-content:center;gap:15px}
+#curveControls .switch{gap:6px}
+#curveControls .switch input{width:29px;height:17px}
+#curveControls .switch input:before{width:11px;height:11px}
+#curveControls .switch input:checked:before{transform:translateX(12px)}
+#traceLoops{font-size:12px;padding:5px 9px;min-width:66px;min-height:32px;color:#bff8ed}
+#traceLoops[aria-pressed=true]{background:#144440}
+#curveReadout{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);border:1px solid #619e99;border-radius:20px;padding:5px 14px;font-size:13px;white-space:nowrap;color:#a4ffea;background:#0a1929f5;pointer-events:none}
+#board .bar{flex-wrap:wrap}
+@media(max-width:1160px){#curveControls{gap:10px}.segment button{padding-inline:10px}#board .bar{padding-inline:12px;gap:7px}.bar .switch{font-size:12px}}
+@media(min-width:841px) and (max-width:1070px),(max-width:738px){
+ #curveControls{order:3;flex-basis:100%;justify-content:space-between;border-top:1px solid #26364a;padding-top:6px;gap:5px}
+ #board .bar{padding:8px 11px;gap:6px}
+}
+@media(min-width:841px) and (max-width:1070px) and (max-height:800px){
+ #viewport{min-height:clamp(294px,calc(100vh - 365px),440px)}
+}
+@media(max-width:374px){
+ #board .bar{padding:6px 7px;gap:5px}
+ .bar .switch{font-size:11px}
+ #traceLoops{min-width:52px;font-size:11px;padding:5px 7px}
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><canvas id="logo" width="120" height="120" aria-hidden="true"></canvas><span><a id="toLab" href="./index.html" aria-label="位相とソリトンに戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>位相とソリトン</a></span><h1>位相欠陥とスピン分布</h1></div>
+  <div class="brand"><canvas id="logo" width="120" height="120" aria-hidden="true"></canvas><span>Soliton Lab</span><h1>位相欠陥とスピン分布</h1></div>
   <div class="group">
     <button class="action ghost" id="about" aria-label="モデルと操作"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>モデルと操作</span></button>
     <button class="action" id="save" aria-label="図をPNG画像で保存"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>画像を保存</span></button>
@@ -298,10 +313,16 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
           <button id="direction" aria-pressed="true">スピンの向き</button>
           <button id="change" aria-pressed="false">基準からの変化</button>
         </div>
+        <div id="curveControls" role="group" aria-label="スピンを結ぶ線">
+          <label class="switch"><input id="showLoops" type="checkbox" checked>閉曲線</label>
+          <label class="switch"><input id="showRays" type="checkbox" checked>放射状の曲線</label>
+          <button id="traceLoops" class="tiny" aria-pressed="false" aria-label="3本の閉曲線を反時計回りに1周する">▷ 1 周</button>
+        </div>
         <label class="switch"><input id="ghost" type="checkbox">基準を重ねる</label>
       </div>
       <div id="viewport">
         <canvas id="field" tabindex="0" aria-label="スピン分布。白い芯と黄色の観測点Pをドラッグできます。矢印キーで芯、Shiftと矢印キーでP、反渦はAltと矢印キーで移動します。"></canvas>
+        <div id="curveReadout" hidden></div>
       </div>
       <div class="key">
         <div class="group"><div class="mark"><span>✦</span><b id="grab">芯をドラッグ</b></div><div class="mark"><span class="probe">P</span>観測点も移動可</div></div>
@@ -348,7 +369,7 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
       </section>
     </aside>
   </div>
-  <footer id="foot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg><p><b>矢印の位置は固定です。</b> <span id="caption"></span> 芯の位置から分布を計算し、応答の遅れや波の伝播は扱いません。</p><p>平面上の静的な配置を比較</p></footer>
+  <footer id="foot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg><p><b>格子の位置は固定です。</b> <span id="caption"></span> 芯の位置から分布を計算し、応答の遅れや波の伝播は扱いません。</p><p>平面上の静的な配置を比較</p></footer>
   <div id="toast" role="status" hidden></div>
 </main>
 <dialog id="exportBox" aria-labelledby="exportTitle">
@@ -358,6 +379,11 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
 </dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="line"><h2 id="helpTitle">モデルと操作</h2><button class="action" id="close" aria-label="閉じる">×</button></div>
+  <h3>スピンを結ぶ曲線</h3>
+  <p>渦と反渦では、芯を囲む3本の閉曲線を実線で、対応する位置を結ぶ12本の放射状の曲線を点線で描きます。白い芯を動かすと内側ほど大きく変形し、芯が遠くへ動くと外側の円も追従します。線が画面外に出ても、曲線はその先でつながっています。</p>
+  <p>小さな丸の中の矢印は、曲線上で背景と同じスピン場を読み取ったものです。点線は位置の対応を示す補助線です。曲がった点線上ではスピンの角度も少しずつ変わります。線を両方オフにすると元の格子表示になります。</p>
+  <p>「1 周」では芯を止め、緑の印が3本の閉曲線を同時に反時計回りにたどります。各曲線でスピンは 360° × n だけ回ります。黄色の P は空間に固定した観測点で、芯の移動に伴う回転を表示します。</p>
+  <p>曲線の配置は、衛藤 稔『トポロジカルソリトンの基礎と応用』（2023年）図8を参考にしています。</p>
   <h3>芯と観測点を別々に動かす</h3>
   <p>白い芯をドラッグするか、図の中で動かしたい場所を押します。渦・反渦対ではそれぞれの芯を動かせます。黄色の P をドラッグすると、同じ軌跡を別の位置から観測できます。座標は右が +x、上が +y です。</p>
   <p>まず「円運動」で再生し、次に P を円の外に置いてみてください。渦の芯が P を囲む場合と囲まない場合で、1 周後の累積回転角がどう変わるかを比べられます。渦・反渦対の自動再生では +1 の芯だけが動きます。</p>
@@ -597,7 +623,7 @@ function tint(c,w,h,sc){
 function xyCanvas(f,i=0){return [view.w/2+f[i]*view.sc,view.h/2-f[i+1]*view.sc]}
 function drawRoute(c,k){
   if(!$('trail').checked||path.length<2)return;
-  const p=pos*(path.length-1),col=k===2?'#ffabc1':'#f0f6ff';
+  const p=pos*(path.length-1),col=k===2?'#ffabc1':(curveOptions().closed||curveOptions().rays)?'#ffc469':'#f0f6ff';
   const paintLine=(future)=>{
     c.beginPath();c.moveTo(...xyCanvas(frame,k));
     if(future){for(let j=floor(p)+1;j<path.length;j++)c.lineTo(...xyCanvas(path[j],k))}
@@ -609,11 +635,141 @@ function drawRoute(c,k){
   if(route!=='free'&&k===0){
     const a=route==='circle'?.26:.69;
     const [x,y]=xyCanvas(pointAt(a)),[u,v]=xyCanvas(pointAt(a+.001)),d=hypot(u-x,v-y);
-    arrow(c,x,y,(u-x)/d,(v-y)/d,17,white,1.3);
+    arrow(c,x,y,(u-x)/d,(v-y)/d,17,col,1.3);
   }
   if(pos>.025&&hypot(frame[k]-baseline[k],frame[k+1]-baseline[k+1])>.26)circle(c,...xyCanvas(baseline,k),4,ink,col,1.3);
   c.restore();
 }
+// Sample the same XY field as the stationary grid. Contour coordinates are
+// only a guide: moving or hiding them must never change the measured spin.
+const singleXY=()=>kind==='vortex'||kind==='anti';
+const guideWalk={active:false,id:0,start:null,t:0,complete:false};
+function curveOptions(){
+  return {closed:singleXY()&&$('showLoops').checked,rays:singleXY()&&$('showRays').checked};
+}
+function overlayGeometry(core,w,h){
+  const radius=.398*min(w,h);
+  // The outside ring stays centred during small drags. For larger excursions
+  // let it follow the core, keeping the nested contours regular.
+  const x=core[0]-w/2,y=core[1]-h/2,distance=hypot(x,y);
+  const ex=distance?x/distance:1,ey=distance?y/distance:0;
+  const shift=min(distance,.48*radius);
+  function point(r,t){
+    const ux=cos(t),uy=-sin(t);
+    // The displacement is 0 at the core and -shift at the rim, relative
+    // to the moving core. Stretch the inner circles along the displacement.
+    const f=-r*(1.35-.35*r)+1.85*r*(1-r)**2*(ux*ex+uy*ey);
+    return [core[0]+r*radius*ux+shift*f*ex,core[1]+r*radius*uy+shift*f*ey];
+  }
+  // Use the diagonals for the four inner arrows, clear of P at startup.
+  // They fall on four of the twelve spokes, each ending at an outer arrow.
+  const spokeStart=TAU/24;
+  const inner=clamp(41/radius,.258,.325);
+  const rings=[[inner,magnitude===1?4:12,magnitude===1?TAU/8:spokeStart],[.61,12,spokeStart],[1,24,spokeStart]];
+  return {point,rings,radius,spokeStart};
+}
+function overlaySpin(x,y,f){
+  return spin((x-view.w/2)/view.sc,(view.h/2-y)/view.sc,f);
+}
+function plotGuides(c,core,pin,closed,rays){
+  const {w,h,cr,pr}=view;
+  const {point,rings,radius,spokeStart}=overlayGeometry(core,w,h);
+  const ln=clamp(radius/140,1.05,1.8);
+  const size=clamp(radius*.073,7.6,16);
+  const samples=[];
+  function nearHandle(x,y,r){
+    return hypot(x-core[0],y-core[1])<cr+r+4||hypot(x-pin[0],y-pin[1])<pr+r+3;
+  }
+  c.save();
+  function line(dashed,make){
+    c.beginPath();make();
+    c.setLineDash(dashed?[1.3,4.1]:[]);
+    c.strokeStyle='rgba(3,11,24,.86)';c.lineWidth=dashed?ln+1.35:ln+2.1;c.stroke();
+    c.strokeStyle=dashed?'rgba(189,220,244,.85)':'rgba(213,238,252,.91)';
+    c.lineWidth=ln*(dashed?.95:1.15);c.stroke();
+    c.setLineDash([]);
+  }
+  if(rays)for(let j=0;j<12;j++){
+    const t=spokeStart+j*TAU/12;
+    line(true,()=>{
+      c.moveTo(...core);
+      for(let k=1;k<=54;k++)c.lineTo(...point(k/54,t));
+      const a=point(.99,t),b=point(1,t),factor=radius*.081/hypot(b[0]-a[0],b[1]-a[1]);
+      c.lineTo(b[0]+factor*(b[0]-a[0]),b[1]+factor*(b[1]-a[1]));
+    });
+  }
+  for(const [r,N,offset] of rings){
+    if(closed)line(false,()=>{
+      for(let j=0;j<240;j++){
+        const p=point(r,TAU*j/240);
+        if(j===0)c.moveTo(...p);else c.lineTo(...p);
+      }
+      c.closePath();
+    });
+    const n=closed?N:min(N,12);
+    for(let i=0;i<n;i++){
+      const [x,y]=point(r,offset+TAU*i/n);
+      if(!nearHandle(x,y,radius*.046))samples.push({x,y,r});
+    }
+  }
+  const moving=closed&&guideWalk.active;
+  const marks=[];
+  if(moving)for(const [r] of rings){
+    const [x,y]=point(r,TAU/8+TAU*guideWalk.t);
+    if(!nearHandle(x,y,size*.8))marks.push({x,y,r});
+  }
+  const ghost=$('ghost').checked;
+  function drawSample(sample,rad,selected){
+    const {x,y}=sample;
+    const s=overlaySpin(x,y,frame),b=diff||ghost?overlaySpin(x,y,baseline):null;
+    if(!s)return;
+    const col=colorFor(s,b);
+    circle(c,x,y,rad+1.1,'#081323','#07101f',1.5);
+    circle(c,x,y,rad,selected?'#183f46':'#0c192a',selected?'#79ffdc':'#adcad9',selected?2.25:1);
+    if(ghost&&b&&separation(s,b)>.045)arrow(c,x,y,b[0],-b[1],1.55*rad,'#d9e3f299',.72);
+    arrow(c,x,y,s[0],-s[1],1.60*rad,col?col.css:'#98a2ae',1.12);
+  }
+  for(const p of samples){
+    let rad=min(size,hypot(p.x-core[0],p.y-core[1])-cr-4,hypot(p.x-pin[0],p.y-pin[1])-pr-3);
+    for(const b of samples)if(b!==p)rad=min(rad,.426*hypot(p.x-b.x,p.y-b.y));
+    let opacity=1;
+    for(const m of marks)opacity=min(opacity,clamp((hypot(p.x-m.x,p.y-m.y)-size*1.15)/rad,0,1));
+    c.globalAlpha=opacity;
+    drawSample(p,rad,false);
+  }
+  c.globalAlpha=1;
+  for(const m of marks)drawSample(m,size*1.05,true);
+  c.restore();
+}
+function updateGuideControls(){
+  const {closed}=curveOptions();
+  $('curveControls').hidden=!singleXY();
+  $('traceLoops').disabled=!closed;
+  $('traceLoops').textContent=guideWalk.active?'Ⅱ 停止':'▷ 1 周';
+  $('traceLoops').setAttribute('aria-pressed',String(guideWalk.active));
+  const box=$('curveReadout');
+  box.hidden=!(closed&&(guideWalk.active||guideWalk.complete));
+  if(!box.hidden)box.textContent=guideWalk.complete?'各閉曲線で Δφ = '+sig(360*winding())+'°  ·  n = '+sig(winding()):'閉曲線を反時計回りに '+round(100*guideWalk.t)+'%';
+}
+function endGuide(complete=false){
+  cancelAnimationFrame(guideWalk.id);
+  guideWalk.active=false;guideWalk.complete=complete;guideWalk.start=null;guideWalk.t=0;
+  updateGuideControls();
+}
+function guideTick(now){
+  if(!guideWalk.active)return;
+  if(guideWalk.start===null)guideWalk.start=now;
+  guideWalk.t=min(1,(now-guideWalk.start)/7000);
+  if(guideWalk.t>=1)endGuide(true);else {updateGuideControls();guideWalk.id=requestAnimationFrame(guideTick)}
+  drawField();
+}
+function launchGuide(){
+  if(guideWalk.active){endGuide();drawField();return}
+  if(!curveOptions().closed)return;
+  stop();endGuide();guideWalk.active=true;updateGuideControls();paint();
+  guideWalk.id=requestAnimationFrame(guideTick);
+}
+
 function drawField(){
   const {ctx:c,w,h}=setup($('field'));
   if(w<65||h<65)return;
@@ -630,6 +786,8 @@ function drawField(){
   tint(c,w,h,sc);
   const core=xyCanvas(frame),other=xyCanvas(frame,2),pin=xyCanvas(probe);
   const ghost=$('ghost').checked,drawOther=isPair();
+  const {closed,rays}=curveOptions(),guided=closed||rays;
+  if(guided)c.globalAlpha=diff?.76:.57;
   for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++){
     const u=i*step,v=j*step,x=w/2+u,y=h/2-v;
     if(hypot(x-core[0],y-core[1])<cr+step*.25||(drawOther&&hypot(x-other[0],y-other[1])<cr+step*.25)||hypot(x-pin[0],y-pin[1])<pr+step*.25)continue;
@@ -641,7 +799,9 @@ function drawField(){
     const p=colorFor(s,b);
     arrow(c,x,y,s[0],-s[1],step*.79,p?p.css:'#98a2ae');
   }
+  c.globalAlpha=1;
   drawRoute(c,0);if(isPair())drawRoute(c,2);
+  if(guided)plotGuides(c,core,pin,closed,rays);
   const symbol=(p,n)=>{
     const [x,y]=p;
     c.save();c.shadowColor='#000b';c.shadowBlur=6;
@@ -796,6 +956,7 @@ function paint(){
   $('playIcon').setAttribute('d',playing?'M4 3h4v14H4ZM12 3h4v14h-4Z':'M5 3 17 10 5 17Z');
 }
 function settings(){
+  updateGuideControls();
   for(const b of kinds)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
   for(const b of winders){
     b.setAttribute('aria-pressed',String(Number(b.dataset.n)===magnitude));
@@ -810,7 +971,7 @@ function settings(){
   $('direction').textContent=isSky()?'面外成分 sᶻ':'スピンの向き';
   $('direction').setAttribute('aria-pressed',String(!diff));$('change').setAttribute('aria-pressed',String(diff));
   $('grab').textContent=isPair()?'両方の芯をドラッグ':'芯をドラッグ';
-  $('caption').textContent=isSky()?'矢印は面内成分です。中心で下向き、半径 R で水平、遠方で上向きになります。':isPair()?'自動再生では +1 の芯だけが動きます。両方の芯を囲むと巻き付き数は 0 です。':'色は各点のスピンの向き、または基準との角度を示します。';
+  $('caption').textContent=singleXY()&&(curveOptions().closed||curveOptions().rays)?'実線は閉曲線、点線は放射状の曲線です。小さな丸は線上のスピン、金色の線は芯の軌跡です。':isSky()?'矢印は面内成分です。中心で下向き、半径 R で水平、遠方で上向きになります。':isPair()?'自動再生では +1 の芯だけが動きます。両方の芯を囲むと巻き付き数は 0 です。':'色は各点のスピンの向き、または基準との角度を示します。';
   for(const id of ['phase','density','radius'])sliderFill($(id));
   drawIcons();drawScale();
 }
@@ -820,7 +981,7 @@ function resetModel(value=kind){
   $('density').value=17;$('radius').value=1.6;R=1.6;$('speed').value='1';$('trail').checked=true;$('ghost').checked=false;
   settings();choosePath('circle');
 }
-function stop(){playing=false;cancelAnimationFrame(animId);last=0}
+function stop(){endGuide();playing=false;cancelAnimationFrame(animId);last=0}
 function tick(t){
   if(!playing)return;
   const duration=route==='free'?clamp(24*path.length,3400,16000):route==='line'?6200:9000;
@@ -831,6 +992,7 @@ function tick(t){
   if(playing)animId=requestAnimationFrame(tick);
 }
 function toggle(){
+  endGuide();
   if(playing){stop();paint();return}
   if(path.length<2)return;
   if(pos>=1)setPosition(0);
@@ -919,22 +1081,24 @@ $('chart').onpointerdown=e=>{if(e.button||graphDrag!==null)return;graphDrag=e.po
 $('chart').onpointermove=e=>{if(graphDrag===e.pointerId)chartMove(e)};
 $('chart').onlostpointercapture=()=>graphDrag=null;
 $('chart').onpointerup=()=>graphDrag=null;
-$('play').onclick=toggle;$('reset').onclick=()=>resetModel();
+$('play').onclick=toggle;$('reset').onclick=()=>{if(singleXY())$('showLoops').checked=$('showRays').checked=true;resetModel()};
 $('program').onchange=e=>choosePath(e.target.value);
 $('progress').oninput=e=>seek(Number(e.target.value)/1000);
 $('direction').onclick=()=>{diff=false;settings();paint()};
 $('change').onclick=()=>{diff=true;settings();paint()};
 $('trail').onchange=$('ghost').onchange=paint;
+$('showLoops').onchange=$('showRays').onchange=()=>{endGuide();settings();paint()};
+$('traceLoops').onclick=launchGuide;
 $('rebase').onclick=()=>{free=[frame.slice()];choosePath('free');toast('今の配置を基準にしました。芯を動かして比較できます。')};
 for(const b of kinds)b.onclick=()=>{if(b.dataset.kind!==kind)resetModel(b.dataset.kind)};
-for(const b of winders)b.onclick=()=>{magnitude=Number(b.dataset.n);computeTrack();setPosition(pos);settings();paint()};
+for(const b of winders)b.onclick=()=>{endGuide();magnitude=Number(b.dataset.n);computeTrack();setPosition(pos);settings();paint()};
 for(const id of ['phase','radius','density'])$(id).oninput=()=>{
   phase=Number($('phase').value)/DEG;R=Number($('radius').value);settings();paint();
 };
 $('about').onclick=()=>{stop();paint();$('help').showModal()};
 $('close').onclick=()=>$('help').close();
 $('help').onclick=e=>{if(e.target===$('help')&&!(e.clientX>e.target.getBoundingClientRect().left&&e.clientX<e.target.getBoundingClientRect().right&&e.clientY>e.target.getBoundingClientRect().top&&e.clientY<e.target.getBoundingClientRect().bottom))$('help').close()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();paint()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||guideWalk.active)){stop();paint()}});
 let queued=false;
 function schedule(){
   if(queued)return;
@@ -958,7 +1122,9 @@ $('save').onclick=()=>{
   txt(c,diff?'基準となす角 α':isSky()?'面外成分 sᶻ':'面内の向き',pad,yy,23,white,'left');
   c.drawImage($('scale'),pad+205,yy-25,390,46);
   txt(c,'観測点 P '+xy(...probe)+'     φ = '+$('degrees').textContent+'     累積 '+$('rotation').textContent,W-pad,yy,22,gold,'right');
-  txt(c,($('ghost').checked?'薄い白の矢印は移動前の配置。':'')+'芯の位置を変えた静的な配置の比較',pad,yy+65,20,muted,'left');
+  const opts=curveOptions();
+  const details=[opts.closed?'実線は閉曲線':'',opts.rays?'点線は放射状の曲線':'',$('ghost').checked?'薄い白の矢印は移動前の配置':''].filter(Boolean);
+  txt(c,details.length?details.join('　'):'芯の位置を変えた静的な配置の比較',pad,yy+65,20,muted,'left');
   txt(c,'Soliton Lab',W-pad,yy+65,22,muted,'right','650');
   const a=$('download');
   a.download='spin-'+kind+'-'+round(100*pos)+'.png';
