@@ -276,6 +276,30 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
 #traceLoops[aria-pressed=true]{background:#144440}
 #curveReadout{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);border:1px solid #619e99;border-radius:20px;padding:5px 14px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#a4ffea;background:#0a1929f5;pointer-events:none}
 #board .bar{flex-wrap:wrap}
+#loopTools{display:flex;align-items:center;gap:12px;flex:1;min-width:285px;white-space:nowrap;font-size:13px}
+#loopMode{padding:5px 7px;font-size:12px;background:#122334;border-color:#38596c;color:#d8f5fb}
+#loopSize{min-width:48px;max-width:280px}
+#loopPercent,#loopK{font:13px var(--mono);min-width:6ch;text-align:right}
+#loopK{color:var(--mint);min-width:62px;border-left:1px solid #36445a;padding-left:10px}
+#loopTools:not([hidden])~#scale{width:min(25%,220px)}
+@media(max-width:1070px){
+ #loopTools{gap:8px;font-size:12px}
+ #loopPercent,#loopK{font-size:12px}
+}
+@media(max-width:840px){
+ #board:has(#loopTools:not([hidden])) #viewport{min-height:clamp(270px,min(88vw,100svh - 330px),485px)}
+}
+@media(max-width:530px){
+ #loopTools{width:100%;flex-basis:100%;gap:7px;min-width:0}
+ #loopMode{padding:5px 3px;font-size:11px}
+ #loopTools:not([hidden])~#scale{width:190px}
+ #loopK{padding-left:5px;min-width:50px}
+}
+@media(max-width:370px){
+ #loopTools{gap:5px}
+ #loopSize{min-width:25px}
+ #loopPercent,#loopK{font-size:11px}
+}
 @media(max-width:1160px){#curveControls{gap:10px}.segment button{padding-inline:10px}#board .bar{padding-inline:12px;gap:7px}.bar .switch{font-size:12px}}
 @media(min-width:841px) and (max-width:1070px),(max-width:738px){
  #curveControls{order:3;flex-basis:100%;justify-content:space-between;border-top:1px solid #26364a;padding-top:6px;gap:5px}
@@ -329,11 +353,22 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
         <label class="switch"><input id="ghost" type="checkbox">基準を重ねる</label>
       </div>
       <div id="viewport">
-        <canvas id="field" tabindex="0" aria-label="スピン分布。白い芯と黄色の観測点Pをドラッグできます。矢印キーで芯、Shiftと矢印キーでP、反渦はAltと矢印キーで移動します。"></canvas>
+        <canvas id="field" tabindex="0" aria-label="スピン分布。白い閉曲線をドラッグして大きさを変えられます。白い芯と黄色の観測点Pもドラッグできます。矢印キーで芯、Shiftと矢印キーでP、反渦はAltと矢印キーで移動します。"></canvas>
         <div id="curveReadout" hidden></div>
       </div>
       <div class="key">
-        <div class="group"><div class="mark"><span>✦</span><b id="grab">芯をドラッグ</b></div><div class="mark"><span class="probe">P</span>観測点も移動可</div></div>
+        <div id="loopTools" hidden>
+          <select id="loopMode" aria-label="白い閉曲線の形">
+            <option value="core">芯を囲む円</option>
+            <option value="pin">P を囲む円</option>
+            <option value="bent">変形曲線</option>
+          </select>
+          <label id="loopLabel" for="loopSize">半径</label>
+          <input id="loopSize" type="range" min="0" max="1000" step="1" value="1000" aria-label="白い閉曲線の大きさ">
+          <output id="loopPercent" for="loopSize">100%</output>
+          <span id="loopK" aria-label="閉曲線の巻き付き数"></span>
+        </div>
+        <div class="group" id="keyHints"><div class="mark"><span>✦</span><b id="grab">芯をドラッグ</b></div><div class="mark"><span class="probe">P</span>観測点も移動可</div></div>
         <canvas id="scale" aria-label="色の凡例"></canvas>
       </div>
       <div class="ctrl">
@@ -388,10 +423,12 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="line"><h2 id="helpTitle">モデルと操作</h2><button class="action" id="close" aria-label="閉じる">×</button></div>
   <h3>スピンを結ぶ曲線</h3>
-  <p>渦と反渦では、芯を囲む3本の閉曲線を実線で、対応する位置を結ぶ12本の放射状の曲線を点線で描きます。白い芯を動かすと内側ほど大きく変形し、芯が遠くへ動くと外側の円も追従します。線が画面外に出ても、曲線はその先でつながっています。</p>
+  <p>渦と反渦では、白い線か線上の丸い矢印をつかみ、中心へドラッグすると3本の閉曲線が一緒に縮みます。白い芯と黄色の観測点 P の位置は変わりません。下のスライダーでも大きさを調節できます。0%まで縮めた後はスライダーで広げてください。</p>
+  <p>「芯を囲む円」ではどれほど小さい円でも、半径が正なら巻き付き数 k は渦の n に一致します。芯の位置ではスピンの向きが定まりません。「P を囲む円」では芯が円の外に来るよう最大半径を制限しています。k は 0 で、縮めると矢印が P の向きにそろいます。半径 0 では円が点になり、円周の巻き付き数は表示しません。</p>
+  <p>半径は各配置での最大値に対する割合です。小さい円では、外周のスピンを画面の隅に拡大して表示します。「変形曲線」では芯の移動に応じて内側ほど大きく形が変わります。白線をドラッグすると形を保って縮みます。</p>
   <p>小さな丸の中の矢印は、曲線上で背景と同じスピン場を読み取ったものです。点線は位置の対応を示す補助線です。曲がった点線上ではスピンの角度も少しずつ変わります。線を両方オフにすると元の格子表示になります。</p>
-  <p>「連続周回」を押すと芯が止まり、緑の印が3本の閉曲線を反時計回りにたどります。「停止」を押すまで、7秒で1周のペースで周回を続けます。各曲線でスピンは1周ごとに 360° × n だけ回ります。黄色の P は芯の移動に伴うスピンの回転を測る観測点です。</p>
-  <p>曲線の配置は、衛藤 稔『トポロジカルソリトンの基礎と応用』（2023年）図8を参考にしています。</p>
+  <p>「連続周回」を押すと芯が止まり、緑の印が3本の閉曲線を反時計回りにたどります。周回中も白線を縮められます。1周は7秒で、スピンの総回転角は 360° × k です。黄色の P は芯の移動に伴うスピンの回転を測る観測点です。</p>
+  <p>衛藤 稔『トポロジカルソリトンの基礎と応用』（2023年）10〜11ページ、図6〜8を参考にしています。</p>
   <h3>芯と観測点を別々に動かす</h3>
   <p>白い芯をドラッグするか、図の中で動かしたい場所を押します。渦・反渦対ではそれぞれの芯を動かせます。黄色の P をドラッグすると、同じ軌跡を別の位置から観測できます。座標は右が +x、上が +y です。</p>
   <p>まず「円運動」で再生し、次に P を円の外に置いてみてください。渦の芯が P を囲む場合と囲まない場合で、1 周後の累積回転角がどう変わるかを比べられます。渦・反渦対の自動再生では +1 の芯だけが動きます。</p>
@@ -651,18 +688,18 @@ function drawRoute(c,k){
 // Sample the same XY field as the stationary grid. Contour coordinates are
 // only a guide: moving or hiding them must never change the measured spin.
 const singleXY=()=>kind==='vortex'||kind==='anti';
+const loopSize={mode:'core',ratio:1};
 const guidePeriodMs=7000;
 const guideWalk={active:false,id:null,start:null,t:0,progress:0};
 function curveOptions(){
   return {closed:singleXY()&&$('showLoops').checked,rays:singleXY()&&$('showRays').checked};
 }
-function overlayGeometry(core,w,h){
-  const radius=.398*min(w,h);
+function overlayGeometry(core,w,h,radius=.398*min(w,h),roundShape=false){
   // The outside ring stays centred during small drags. For larger excursions
   // let it follow the core, keeping the nested contours regular.
   const x=core[0]-w/2,y=core[1]-h/2,distance=hypot(x,y);
   const ex=distance?x/distance:1,ey=distance?y/distance:0;
-  const shift=min(distance,.48*radius);
+  const shift=roundShape?0:min(distance,.48*radius);
   function point(r,t){
     const ux=cos(t),uy=-sin(t);
     // The displacement is 0 at the core and -shift at the rim, relative
@@ -674,17 +711,24 @@ function overlayGeometry(core,w,h){
   // They fall on four of the twelve spokes, each ending at an outer arrow.
   const spokeStart=TAU/24;
   const inner=clamp(41/radius,.258,.325);
-  const rings=[[inner,magnitude===1?4:12,magnitude===1?TAU/8:spokeStart],[.61,12,spokeStart],[1,24,spokeStart]];
-  return {point,rings,radius,spokeStart};
+  const rings=roundShape?[[.32,12,0],[.65,12,0],[1,12,0]]:
+    [[inner,magnitude===1?4:12,magnitude===1?TAU/8:spokeStart],[.61,12,spokeStart],[1,24,spokeStart]];
+  return {point,rings,radius,spokeStart:roundShape?0:spokeStart};
 }
 function overlaySpin(x,y,f){
   return spin((x-view.w/2)/view.sc,(view.h/2-y)/view.sc,f);
 }
 function plotGuides(c,core,pin,closed,rays){
   const {w,h,cr,pr}=view;
-  const {point,rings,radius,spokeStart}=overlayGeometry(core,w,h);
+  const geo=loopGeometry(core,pin,closed);
+  const {point,rings,radius,spokeStart,center}=geo;
+  if(closed){
+    view.loops=geo;
+    updateLoopStatus();
+  }
+  if(radius<=0)return;
   const ln=clamp(radius/140,1.05,1.8);
-  const size=clamp(radius*.073,7.6,16);
+  const size=clamp(radius*.073,6.5,16);
   const samples=[];
   function nearHandle(x,y,r){
     return hypot(x-core[0],y-core[1])<cr+r+4||hypot(x-pin[0],y-pin[1])<pr+r+3;
@@ -701,7 +745,7 @@ function plotGuides(c,core,pin,closed,rays){
   if(rays)for(let j=0;j<12;j++){
     const t=spokeStart+j*TAU/12;
     line(true,()=>{
-      c.moveTo(...core);
+      c.moveTo(...center);
       for(let k=1;k<=54;k++)c.lineTo(...point(k/54,t));
       const a=point(.99,t),b=point(1,t),factor=radius*.081/hypot(b[0]-a[0],b[1]-a[1]);
       c.lineTo(b[0]+factor*(b[0]-a[0]),b[1]+factor*(b[1]-a[1]));
@@ -718,14 +762,14 @@ function plotGuides(c,core,pin,closed,rays){
     const n=closed?N:min(N,12);
     for(let i=0;i<n;i++){
       const [x,y]=point(r,offset+TAU*i/n);
-      if(!nearHandle(x,y,radius*.046))samples.push({x,y,r});
+      if(!nearHandle(x,y,max(3,radius*.046)))samples.push({x,y,r});
     }
   }
   const moving=closed&&guideWalk.active;
   const marks=[];
   if(moving)for(const [r] of rings){
     const [x,y]=point(r,TAU/8+TAU*guideWalk.t);
-    if(!nearHandle(x,y,size*.8))marks.push({x,y,r});
+    if(!nearHandle(x,y,size*.8)&&r*radius>15)marks.push({x,y,r});
   }
   const ghost=$('ghost').checked;
   function drawSample(sample,rad,selected){
@@ -741,6 +785,7 @@ function plotGuides(c,core,pin,closed,rays){
   for(const p of samples){
     let rad=min(size,hypot(p.x-core[0],p.y-core[1])-cr-4,hypot(p.x-pin[0],p.y-pin[1])-pr-3);
     for(const b of samples)if(b!==p)rad=min(rad,.426*hypot(p.x-b.x,p.y-b.y));
+    if(rad<3.4)continue;
     let opacity=1;
     for(const m of marks)opacity=min(opacity,clamp((hypot(p.x-m.x,p.y-m.y)-size*1.15)/rad,0,1));
     c.globalAlpha=opacity;
@@ -749,21 +794,25 @@ function plotGuides(c,core,pin,closed,rays){
   c.globalAlpha=1;
   for(const m of marks)drawSample(m,size*1.05,true);
   c.restore();
+  if(closed&&(radius<62||radius<104&&loopSize.ratio<.85))drawLoopLens(c,geo,core,pin);
 }
 function updateGuideReadout(){
   const lap=floor(guideWalk.progress/100)+1;
   const percent=guideWalk.progress%100;
-  $('curveReadout').textContent=lap+'周目　'+percent+'%　·　1周で Δφ = '+sig(360*winding())+'°';
+  $('curveReadout').textContent=lap+'周目　'+percent+'%　·　1周で Δφ = '+sig(360*loopWinding())+'°';
 }
 function updateGuideControls(){
   const {closed}=curveOptions();
   $('curveControls').hidden=!singleXY();
   const button=$('traceLoops');
-  button.disabled=!closed;
+  button.disabled=!closed||loopWinding()===null;
   button.textContent=guideWalk.active?'■ 停止':'▷ 連続周回';
   button.setAttribute('aria-label',guideWalk.active?'閉曲線の周回を停止':'3本の閉曲線を反時計回りに連続周回');
   button.setAttribute('aria-pressed',String(guideWalk.active));
+  $('loopTools').hidden=!closed;
+  $('keyHints').hidden=closed;
   $('curveReadout').hidden=!guideWalk.active;
+  if(closed)updateLoopStatus();
   if(guideWalk.active)updateGuideReadout();
 }
 function endGuide(){
@@ -788,9 +837,134 @@ function guideTick(now){
 }
 function launchGuide(){
   if(guideWalk.active){endGuide();drawField();return}
-  if(!curveOptions().closed)return;
+  if(!curveOptions().closed||loopWinding()===null)return;
   stop();guideWalk.active=true;updateGuideControls();paint();
   guideWalk.id=requestAnimationFrame(guideTick);
+}
+// Only the sampling paths move. The XY field, time series and P stay fixed.
+function loopWinding(){
+  if(!loopSize.ratio)return null;
+  if(loopSize.mode!=='pin')return winding();
+  return hypot(probe[0]-frame[0],probe[1]-frame[1])<EPS?null:0;
+}
+function loopGeometry(core,pin,closed){
+  const {w,h}=view;
+  const mode=closed?loopSize.mode:'bent';
+  const center=mode==='pin'?pin:core;
+  const [x,y]=center;
+  let bound=.398*min(w,h);
+  if(mode!=='bent')bound=min(bound,max(1,min(x,y,w-x,h-y)-16));
+  // A comparison circle about P always lies in a disk free of defects.
+  if(mode==='pin')bound=min(bound,.78*hypot(x-core[0],y-core[1]));
+  const shape=overlayGeometry(center,w,h,bound,mode!=='bent');
+  const scale=closed?loopSize.ratio:1;
+  const point=(r,t)=>{
+    const [u,v]=shape.point(r,t);
+    return [lerp(x,u,scale),lerp(y,v,scale)];
+  };
+  const radius=mode==='pin'&&loopWinding()===null?0:bound*scale;
+  return {...shape,center,point,radius,mode};
+}
+function updateLoopStatus(){
+  const k=loopWinding(),box=$('curveReadout');
+  const status=k===null?'k 未定義':'k = '+sig(k);
+  if($('loopK').textContent!==status)$('loopK').textContent=status;
+  $('traceLoops').disabled=k===null;
+  if(!guideWalk.active){
+    box.hidden=k!==null;
+    if(k===null){
+      const atPin=loopSize.mode==='pin';
+      const valid=atPin&&hypot(probe[0]-frame[0],probe[1]-frame[1])>=EPS;
+      box.textContent=valid?'半径 0　P でスピンは一方向に一致':
+        atPin?'P と芯が一致 · P を動かしてください':'半径 0　芯でスピンの向きは未定義';
+    }
+  }
+}
+function syncLoopInputs(){
+  const slider=$('loopSize');
+  slider.value=String(round(loopSize.ratio*1000));
+  const value=Number(slider.value)/10+'%';
+  $('loopPercent').textContent=value;
+  slider.setAttribute('aria-valuetext',value);
+  $('loopLabel').textContent=loopSize.mode==='bent'?'倍率':'半径';
+  $('loopMode').value=loopSize.mode;
+  sliderFill(slider);
+}
+function resizeLoops(scale){
+  if(playing)stop();
+  loopSize.ratio=clamp(round(scale*1000),0,1000)/1000;
+  if(!loopSize.ratio)endGuide();
+  syncLoopInputs();
+  if(curveOptions().closed)updateLoopStatus();
+  schedule();
+}
+function hitLoop(p){
+  const g=view.loops;
+  if(!g||!g.radius)return false;
+  const dx=p[0]-g.center[0],dy=p[1]-g.center[1];
+  const reach=clamp(.079*g.radius,9,17);
+  if(g.mode!=='bent'){
+    const d=hypot(dx,dy);
+    return g.rings.some(([r])=>abs(d-g.radius*r)<=reach);
+  }
+  // Distance to the same polylines as the renderer, including displaced ellipses.
+  for(const [r] of g.rings){
+    let [x,y]=g.point(r,0);
+    for(let j=1;j<=96;j++){
+      const [u,v]=g.point(r,j*TAU/96);
+      const a=u-x,b=v-y;
+      const t=clamp(((p[0]-x)*a+(p[1]-y)*b)/(a*a+b*b||1),0,1);
+      if(hypot(p[0]-x-a*t,p[1]-y-b*t)<=reach)return true;
+      x=u;y=v;
+    }
+  }
+  return false;
+}
+function beginLoopDrag(p,id){
+  if(playing)stop();
+  const [x,y]=view.loops.center;
+  const distance=hypot(p[0]-x,p[1]-y);
+  drag={k:3,id,x,y,full:distance/loopSize.ratio};
+}
+function moveLoopDrag(p){
+  const d=hypot(p[0]-drag.x,p[1]-drag.y);
+  resizeLoops(d<4?0:d/drag.full);
+}
+function drawLoopLens(c,geo,core,pin){
+  // Show the actual sampled spins at a fixed display size as the radius vanishes.
+  const {w,h}=view;
+  const side=clamp(min(h*.38,w*.33),105,166);
+  const margin=9,half=side/2;
+  let best=-Infinity,cx,cy;
+  for(const x of [w-half-margin,half+margin])for(const y of [half+margin,h-half-margin]){
+    const d=p=>hypot(max(abs(x-p[0])-half,0),max(abs(y-p[1])-half,0));
+    const score=min(d(core),d(pin),d(geo.center)-geo.radius)-Number(y>h/2)*16;
+    if(score>best){best=score;cx=x;cy=y}
+  }
+  view.lens={cx,cy,half};
+  c.save();
+  c.beginPath();
+  if(c.roundRect)c.roundRect(cx-half,cy-half,side,side,12);
+  else c.rect(cx-half,cy-half,side,side);
+  c.fillStyle='#0a1627f7';c.fill();c.lineWidth=1;c.strokeStyle='#537286';c.stroke();
+  txt(c,'外周の拡大',cx,cy-half+14,12,'#d8eaf4','center','550');
+  const r=side*.36-3,rad=r*.205;
+  cy+=10;
+  circle(c,cx,cy,r,null,'#ccdeed',1.25);
+  const sample=(t,selected)=>{
+    const [x,y]=geo.point(1,t);
+    const s=overlaySpin(x,y,frame);
+    if(!s)return;
+    const u=cx+r*cos(t),v=cy-r*sin(t);
+    const b=diff?overlaySpin(x,y,baseline):null;
+    const col=colorFor(s,b);
+    circle(c,u,v,rad,selected?'#184643':ink,selected?cyan:'#afc5d4',selected?2.2:1);
+    arrow(c,u,v,s[0],-s[1],rad*1.6,col?col.css:muted,1);
+  };
+  for(let i=0;i<12;i++)sample(i*TAU/12,false);
+  if(guideWalk.active)sample(TAU/8+TAU*guideWalk.t,true);
+  txt(c,sig(360*loopWinding())+'°',cx,cy,side<135?11:13,cyan,'center','600',mono);
+  c.restore();
 }
 
 function drawField(){
@@ -979,7 +1153,7 @@ function paint(){
   $('playIcon').setAttribute('d',playing?'M4 3h4v14H4ZM12 3h4v14h-4Z':'M5 3 17 10 5 17Z');
 }
 function settings(){
-  updateGuideControls();
+  syncLoopInputs();updateGuideControls();
   for(const b of kinds)b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
   for(const b of winders){
     b.setAttribute('aria-pressed',String(Number(b.dataset.n)===magnitude));
@@ -994,11 +1168,12 @@ function settings(){
   $('direction').textContent=isSky()?'面外成分 sᶻ':'スピンの向き';
   $('direction').setAttribute('aria-pressed',String(!diff));$('change').setAttribute('aria-pressed',String(diff));
   $('grab').textContent=isPair()?'両方の芯をドラッグ':'芯をドラッグ';
-  $('caption').textContent=singleXY()&&(curveOptions().closed||curveOptions().rays)?'実線は閉曲線、点線は放射状の曲線です。小さな丸は線上のスピン、金色の線は芯の軌跡です。':isSky()?'矢印は面内成分です。中心で下向き、半径 R で水平、遠方で上向きになります。':isPair()?'自動再生では +1 の芯だけが動きます。両方の芯を囲むと巻き付き数は 0 です。':'色は各点のスピンの向き、または基準との角度を示します。';
+  $('caption').textContent=curveOptions().closed?'白い閉曲線を中心へドラッグすると3本が一緒に縮みます。芯と観測点 P も移動できます。':curveOptions().rays?'点線は放射状の曲線、金色の線は芯の軌跡です。':isSky()?'矢印は面内成分です。中心で下向き、半径 R で水平、遠方で上向きになります。':isPair()?'自動再生では +1 の芯だけが動きます。両方の芯を囲むと巻き付き数は 0 です。':'色は各点のスピンの向き、または基準との角度を示します。';
   for(const id of ['phase','density','radius'])sliderFill($(id));
   drawIcons();drawScale();
 }
 function resetModel(value=kind){
+  if(value===kind){loopSize.mode='core';loopSize.ratio=1;syncLoopInputs()}
   stop();kind=value;magnitude=1;diff=false;probe=[0,0];free=[];
   $('phase').value=isSky()?0:isPair()?0:90;phase=+$('phase').value/DEG;
   $('density').value=17;$('radius').value=1.6;R=1.6;$('speed').value='1';$('trail').checked=true;$('ghost').checked=false;
@@ -1044,14 +1219,23 @@ function target(p){
   const dA=dist(xyCanvas(frame)),dB=isPair()?dist(xyCanvas(frame,2)):Infinity,dP=dist(xyCanvas(probe));
   if(dist(view.badge)<12||(dP<view.pr+9&&dP<min(dA,dB)))return -1;
   if(dB<dA&&dB<view.cr+15)return 2;
+  if(dA>view.cr+3&&hitLoop(p))return 3;
   return 0;
 }
 const field=$('field');
 field.addEventListener('pointerdown',e=>{
   if(drag||e.button!==0)return;
-  e.preventDefault();stop();field.setPointerCapture(e.pointerId);
+  e.preventDefault();
+  const p=coords(e),k=target(p);
+  if(view.lens){
+    const {cx,cy,half}=view.lens;
+    if(abs(p[0]-cx)<half&&abs(p[1]-cy)<half)return;
+  }
+  field.setPointerCapture(e.pointerId);
   field.focus({preventScroll:true});
-  const p=coords(e),k=target(p),q=k===-1?xyCanvas(probe):xyCanvas(frame,k);
+  if(k===3){beginLoopDrag(p,e.pointerId);return}
+  stop();
+  const q=k===-1?xyCanvas(probe):xyCanvas(frame,k);
   const hit=hypot(p[0]-q[0],p[1]-q[1])<view.cr+14||k<0;
   drag={k,id:e.pointerId,delta:hit?[p[0]-q[0],p[1]-q[1]]:[0,0],started:false};
   if(!hit)pointerMove(e);else paint();
@@ -1060,11 +1244,12 @@ function pointerMove(e){
   const p=coords(e);
   if(!drag){
     const d=target(p);
-    field.style.cursor=d===-1||hypot(p[0]-xyCanvas(frame,d)[0],p[1]-xyCanvas(frame,d)[1])<view.cr+10?'grab':'crosshair';
+    field.style.cursor=d===3?'grab':d===-1||hypot(p[0]-xyCanvas(frame,d)[0],p[1]-xyCanvas(frame,d)[1])<view.cr+10?'grab':'crosshair';
     return;
   }
   if(drag.id!==e.pointerId)return;
   field.style.cursor='grabbing';
+  if(drag.k===3){moveLoopDrag(p);return}
   const {delta,k}=drag;
   const [x,y]=limits((p[0]-delta[0]-view.w/2)/view.sc,(view.h/2+delta[1]-p[1])/view.sc);
   if(k===-1)moveProbe(x,y);
@@ -1080,7 +1265,7 @@ function pointerMove(e){
 field.addEventListener('pointermove',pointerMove);
 function release(e){
   if(!drag||e.pointerId!==drag.id)return;
-  if(e.type==='pointerup'&&drag.started)pointerMove(e);
+  if(e.type==='pointerup'&&(drag.started||drag.k===3))pointerMove(e);
   drag=null;field.style.cursor='grab';paint();
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(name,release);
@@ -1104,6 +1289,12 @@ $('chart').onpointerdown=e=>{if(e.button||graphDrag!==null)return;graphDrag=e.po
 $('chart').onpointermove=e=>{if(graphDrag===e.pointerId)chartMove(e)};
 $('chart').onlostpointercapture=()=>graphDrag=null;
 $('chart').onpointerup=()=>graphDrag=null;
+$('loopSize').oninput=e=>resizeLoops(Number(e.target.value)/1000);
+$('loopMode').onchange=e=>{
+  stop();loopSize.mode=e.target.value;
+  if(!loopSize.ratio)loopSize.ratio=1;
+  settings();paint();
+};
 $('play').onclick=toggle;$('reset').onclick=()=>{if(singleXY())$('showLoops').checked=$('showRays').checked=true;resetModel()};
 $('program').onchange=e=>choosePath(e.target.value);
 $('progress').oninput=e=>seek(Number(e.target.value)/1000);
