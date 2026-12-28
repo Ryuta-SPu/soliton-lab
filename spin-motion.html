@@ -272,9 +272,9 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
 #curveControls .switch input{width:29px;height:17px}
 #curveControls .switch input:before{width:11px;height:11px}
 #curveControls .switch input:checked:before{transform:translateX(12px)}
-#traceLoops{font-size:12px;padding:5px 9px;min-width:66px;min-height:32px;color:#bff8ed}
+#traceLoops{font-size:12px;padding:5px 9px;min-width:86px;min-height:32px;color:#bff8ed}
 #traceLoops[aria-pressed=true]{background:#144440}
-#curveReadout{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);border:1px solid #619e99;border-radius:20px;padding:5px 14px;font-size:13px;white-space:nowrap;color:#a4ffea;background:#0a1929f5;pointer-events:none}
+#curveReadout{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);border:1px solid #619e99;border-radius:20px;padding:5px 14px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#a4ffea;background:#0a1929f5;pointer-events:none}
 #board .bar{flex-wrap:wrap}
 @media(max-width:1160px){#curveControls{gap:10px}.segment button{padding-inline:10px}#board .bar{padding-inline:12px;gap:7px}.bar .switch{font-size:12px}}
 @media(min-width:841px) and (max-width:1070px),(max-width:738px){
@@ -287,13 +287,21 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
 @media(max-width:374px){
  #board .bar{padding:6px 7px;gap:5px}
  .bar .switch{font-size:11px}
- #traceLoops{min-width:52px;font-size:11px;padding:5px 7px}
+ #traceLoops{min-width:74px;font-size:11px;padding:5px 7px}
+ #curveReadout{font-size:11px;padding:5px 9px}
 }
+
+#toLab{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:var(--mint);font:600 14px/1.45 system-ui,sans-serif;letter-spacing:.025em;text-decoration:none}
+#toLab:hover{color:#c2fff3;text-decoration:underline;text-underline-offset:4px}
+#toLab svg{transform:rotate(180deg)}
+@media(max-width:840px){#toLab{font-size:13px;gap:4px}.brand h1{margin-left:2px;padding-left:10px}}
+@media(max-width:690px){#toLab{min-height:0;line-height:1.25;font-size:12px;gap:3px;padding:6px 2px 3px 0}#toLab svg{width:14px;height:14px}.brand h1{padding:0;margin:0}.brand{grid-template-rows:25px 25px}}
+@media(max-width:350px){header{gap:4px}.brand{column-gap:4px}.brand h1{font-size:13px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><canvas id="logo" width="120" height="120" aria-hidden="true"></canvas><span>Soliton Lab</span><h1>位相欠陥とスピン分布</h1></div>
+  <div class="brand"><canvas id="logo" width="120" height="120" aria-hidden="true"></canvas><span><a id="toLab" href="./index.html" aria-label="位相とソリトンに戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>位相とソリトン</a></span><h1>位相欠陥とスピン分布</h1></div>
   <div class="group">
     <button class="action ghost" id="about" aria-label="モデルと操作"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>モデルと操作</span></button>
     <button class="action" id="save" aria-label="図をPNG画像で保存"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>画像を保存</span></button>
@@ -316,7 +324,7 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
         <div id="curveControls" role="group" aria-label="スピンを結ぶ線">
           <label class="switch"><input id="showLoops" type="checkbox" checked>閉曲線</label>
           <label class="switch"><input id="showRays" type="checkbox" checked>放射状の曲線</label>
-          <button id="traceLoops" class="tiny" aria-pressed="false" aria-label="3本の閉曲線を反時計回りに1周する">▷ 1 周</button>
+          <button id="traceLoops" class="tiny" aria-pressed="false" aria-label="3本の閉曲線を反時計回りに連続周回">▷ 連続周回</button>
         </div>
         <label class="switch"><input id="ghost" type="checkbox">基準を重ねる</label>
       </div>
@@ -382,7 +390,7 @@ dialog p{font-size:14px;color:#c4d2e4;margin:7px 0}
   <h3>スピンを結ぶ曲線</h3>
   <p>渦と反渦では、芯を囲む3本の閉曲線を実線で、対応する位置を結ぶ12本の放射状の曲線を点線で描きます。白い芯を動かすと内側ほど大きく変形し、芯が遠くへ動くと外側の円も追従します。線が画面外に出ても、曲線はその先でつながっています。</p>
   <p>小さな丸の中の矢印は、曲線上で背景と同じスピン場を読み取ったものです。点線は位置の対応を示す補助線です。曲がった点線上ではスピンの角度も少しずつ変わります。線を両方オフにすると元の格子表示になります。</p>
-  <p>「1 周」では芯を止め、緑の印が3本の閉曲線を同時に反時計回りにたどります。各曲線でスピンは 360° × n だけ回ります。黄色の P は空間に固定した観測点で、芯の移動に伴う回転を表示します。</p>
+  <p>「連続周回」を押すと芯が止まり、緑の印が3本の閉曲線を反時計回りにたどります。「停止」を押すまで、7秒で1周のペースで周回を続けます。各曲線でスピンは1周ごとに 360° × n だけ回ります。黄色の P は芯の移動に伴うスピンの回転を測る観測点です。</p>
   <p>曲線の配置は、衛藤 稔『トポロジカルソリトンの基礎と応用』（2023年）図8を参考にしています。</p>
   <h3>芯と観測点を別々に動かす</h3>
   <p>白い芯をドラッグするか、図の中で動かしたい場所を押します。渦・反渦対ではそれぞれの芯を動かせます。黄色の P をドラッグすると、同じ軌跡を別の位置から観測できます。座標は右が +x、上が +y です。</p>
@@ -643,7 +651,8 @@ function drawRoute(c,k){
 // Sample the same XY field as the stationary grid. Contour coordinates are
 // only a guide: moving or hiding them must never change the measured spin.
 const singleXY=()=>kind==='vortex'||kind==='anti';
-const guideWalk={active:false,id:0,start:null,t:0,complete:false};
+const guidePeriodMs=7000;
+const guideWalk={active:false,id:null,start:null,t:0,progress:0};
 function curveOptions(){
   return {closed:singleXY()&&$('showLoops').checked,rays:singleXY()&&$('showRays').checked};
 }
@@ -741,32 +750,46 @@ function plotGuides(c,core,pin,closed,rays){
   for(const m of marks)drawSample(m,size*1.05,true);
   c.restore();
 }
+function updateGuideReadout(){
+  const lap=floor(guideWalk.progress/100)+1;
+  const percent=guideWalk.progress%100;
+  $('curveReadout').textContent=lap+'周目　'+percent+'%　·　1周で Δφ = '+sig(360*winding())+'°';
+}
 function updateGuideControls(){
   const {closed}=curveOptions();
   $('curveControls').hidden=!singleXY();
-  $('traceLoops').disabled=!closed;
-  $('traceLoops').textContent=guideWalk.active?'Ⅱ 停止':'▷ 1 周';
-  $('traceLoops').setAttribute('aria-pressed',String(guideWalk.active));
-  const box=$('curveReadout');
-  box.hidden=!(closed&&(guideWalk.active||guideWalk.complete));
-  if(!box.hidden)box.textContent=guideWalk.complete?'各閉曲線で Δφ = '+sig(360*winding())+'°  ·  n = '+sig(winding()):'閉曲線を反時計回りに '+round(100*guideWalk.t)+'%';
+  const button=$('traceLoops');
+  button.disabled=!closed;
+  button.textContent=guideWalk.active?'■ 停止':'▷ 連続周回';
+  button.setAttribute('aria-label',guideWalk.active?'閉曲線の周回を停止':'3本の閉曲線を反時計回りに連続周回');
+  button.setAttribute('aria-pressed',String(guideWalk.active));
+  $('curveReadout').hidden=!guideWalk.active;
+  if(guideWalk.active)updateGuideReadout();
 }
-function endGuide(complete=false){
+function endGuide(){
+  if(!guideWalk.active)return;
   cancelAnimationFrame(guideWalk.id);
-  guideWalk.active=false;guideWalk.complete=complete;guideWalk.start=null;guideWalk.t=0;
+  guideWalk.active=false;guideWalk.id=null;guideWalk.start=null;
+  guideWalk.t=0;guideWalk.progress=0;
   updateGuideControls();
 }
 function guideTick(now){
   if(!guideWalk.active)return;
   if(guideWalk.start===null)guideWalk.start=now;
-  guideWalk.t=min(1,(now-guideWalk.start)/7000);
-  if(guideWalk.t>=1)endGuide(true);else {updateGuideControls();guideWalk.id=requestAnimationFrame(guideTick)}
+  // Keep any time past the lap boundary so slow frames never stall the motion.
+  const elapsed=now-guideWalk.start;
+  guideWalk.t=(elapsed%guidePeriodMs)/guidePeriodMs;
+  const progress=floor(elapsed*100/guidePeriodMs);
+  if(progress!==guideWalk.progress){
+    guideWalk.progress=progress;updateGuideReadout();
+  }
   drawField();
+  guideWalk.id=requestAnimationFrame(guideTick);
 }
 function launchGuide(){
   if(guideWalk.active){endGuide();drawField();return}
   if(!curveOptions().closed)return;
-  stop();endGuide();guideWalk.active=true;updateGuideControls();paint();
+  stop();guideWalk.active=true;updateGuideControls();paint();
   guideWalk.id=requestAnimationFrame(guideTick);
 }
 
@@ -1087,18 +1110,19 @@ $('progress').oninput=e=>seek(Number(e.target.value)/1000);
 $('direction').onclick=()=>{diff=false;settings();paint()};
 $('change').onclick=()=>{diff=true;settings();paint()};
 $('trail').onchange=$('ghost').onchange=paint;
-$('showLoops').onchange=$('showRays').onchange=()=>{endGuide();settings();paint()};
+$('showLoops').onchange=()=>{if(!$('showLoops').checked)endGuide();settings();paint()};
+$('showRays').onchange=()=>{settings();paint()};
 $('traceLoops').onclick=launchGuide;
 $('rebase').onclick=()=>{free=[frame.slice()];choosePath('free');toast('今の配置を基準にしました。芯を動かして比較できます。')};
 for(const b of kinds)b.onclick=()=>{if(b.dataset.kind!==kind)resetModel(b.dataset.kind)};
-for(const b of winders)b.onclick=()=>{endGuide();magnitude=Number(b.dataset.n);computeTrack();setPosition(pos);settings();paint()};
+for(const b of winders)b.onclick=()=>{magnitude=Number(b.dataset.n);computeTrack();setPosition(pos);settings();paint()};
 for(const id of ['phase','radius','density'])$(id).oninput=()=>{
   phase=Number($('phase').value)/DEG;R=Number($('radius').value);settings();paint();
 };
 $('about').onclick=()=>{stop();paint();$('help').showModal()};
 $('close').onclick=()=>$('help').close();
 $('help').onclick=e=>{if(e.target===$('help')&&!(e.clientX>e.target.getBoundingClientRect().left&&e.clientX<e.target.getBoundingClientRect().right&&e.clientY>e.target.getBoundingClientRect().top&&e.clientY<e.target.getBoundingClientRect().bottom))$('help').close()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||guideWalk.active)){stop();paint()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();paint()}});
 let queued=false;
 function schedule(){
   if(queued)return;
